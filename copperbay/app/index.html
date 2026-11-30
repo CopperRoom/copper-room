@@ -5,20 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Copperbay v1.0 by Copper Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400&display=swap">
 <style>
+/* Copper Room design system, matched to Copperlight v1.0 (Build 2):
+   one warm off-white (#e8e4dc) at fixed opacities for every grey, near-black
+   ground, Inter 300/400, 1px hairlines, 2px radii, no shadows.
+   Copper = state only: live/applied (normalled link, armed destructive action).
+   A light outline = selected, not applied (active tab, focused jack). */
 :root{
-  --bg:#1c1916;
-  --surface:#262220;
-  --surface-2:#312b27;
-  --surface-3:#241f1c;
-  --border:#4a4038;
-  --border-soft:#3a332e;
-  --text:#eee6d9;
-  --text-dim:#a89a89;
-  --text-faint:#7d7166;
-  --accent-signal:#e0983f;
-  --accent-warn:#c9705f;
+  --bg:#0a0a0a;
+  --panel:#0d0d0d;
+  --raised:rgba(232,228,220,.03);
+  --raised-2:rgba(232,228,220,.06);
+  --line:rgba(232,228,220,.10);
+  --line-2:rgba(232,228,220,.18);
+  --line-hover:rgba(232,228,220,.30);
+  --focus:rgba(232,228,220,.60);
+  --text:#e8e4dc;
+  --mut2:rgba(232,228,220,.58);
+  --muted:rgba(232,228,220,.38);
+  --accent:#b5502f;
+  --accent-tint:rgba(181,80,47,.16);
+  --accent-pale:#f6c9b4;
+  --sans:Inter, system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
   color-scheme: dark;
 }
 *{ box-sizing:border-box; }
@@ -26,112 +35,121 @@
 body{
   background:var(--bg);
   color:var(--text);
-  font-family:'IBM Plex Sans', -apple-system, sans-serif;
+  font-family:var(--sans);
+  font-weight:300;
   font-size:14px;
   margin:0;
   padding-inline:20px;
   padding-block:32px;
   line-height:1.5;
+  font-variant-numeric:tabular-nums;
+  scrollbar-color:rgba(232,228,220,.18) transparent;
 }
-/* No max-width cap here (unlike the Signal Chain diagram this borrowed its
-   look from, where a capped .wrap doesn't matter -- that app's canvas pans
-   and zooms, so a narrower container never hides anything). Here the whole
-   point is to see every column side by side, so the grid should actually
-   get wider as the window does; prose elements (.subtitle etc.) keep their
-   own ch-based max-width below so paragraphs don't stretch unreadably on
-   an ultra-wide monitor even though .wrap itself no longer caps them. */
+/* No max-width cap here on purpose: the whole point is to see every column
+   side by side, so the grid gets wider as the window does; prose elements
+   (.subtitle etc.) keep their own ch-based max-width below. */
 .wrap{ margin:0 auto; }
+
+/* ---- nameplate (same as Copperlight's panel head) ---- */
+/* Stacked like Copperlight's 300px panel head: name + version on one line,
+   "by Copper Room" left-aligned underneath (row-gap 9px). */
 .eyebrow{
-  font-family:'IBM Plex Mono', monospace;
-  font-size:11px; letter-spacing:.12em; text-transform:uppercase;
-  color:var(--accent-signal); margin:0 0 8px;
+  display:flex; flex-direction:column; align-items:flex-start; row-gap:9px;
+  margin:0 0 22px; padding-bottom:14px; border-bottom:1px solid var(--line);
+  text-transform:uppercase; font-weight:400; line-height:1.35;
 }
+.eyebrow .np-name{ font-size:11px; letter-spacing:4px; color:var(--text); }
+.eyebrow .np-name small{ font-size:9px; letter-spacing:2px; color:var(--muted); margin-left:6px; }
+.eyebrow .np-by{ font-size:9px; letter-spacing:2px; color:var(--muted); }
+
 h1{
-  font-family:'Big Shoulders Display', sans-serif;
-  font-weight:700; text-transform:uppercase; letter-spacing:.01em;
-  font-size:clamp(30px,5.5vw,48px); margin:0 0 6px; line-height:1;
+  font-family:var(--sans);
+  font-weight:300; letter-spacing:.01em;
+  font-size:clamp(24px,4vw,32px); margin:0 0 6px; line-height:1.15;
   outline:none; cursor:text;
 }
-.subtitle{ color:var(--text-dim); font-size:14.5px; margin:0 0 22px; max-width:70ch; }
+h1:focus-visible{ outline:1px solid var(--focus); outline-offset:4px; }
+.subtitle{ color:var(--mut2); font-size:13px; margin:0 0 22px; max-width:70ch; }
 
-/* ---- tabs + toolbar (same pattern as the Signal Chain diagram) ---- */
+/* ---- tabs + toolbar ---- */
 .tabsrow{ display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:0; }
-.tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+.tabs{ display:flex; gap:4px; flex-wrap:wrap; }
 .tab{
   display:flex; align-items:center; gap:8px;
-  font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:.04em;
-  padding:8px 12px; border-radius:7px 7px 0 0; border:1px solid var(--border-soft);
-  border-bottom:none; background:var(--surface); color:var(--text-dim); cursor:pointer;
+  font-size:11.5px; font-weight:400; letter-spacing:.01em;
+  height:28px; padding:0 12px; border-radius:2px; border:1px solid var(--line);
+  background:transparent; color:var(--muted); cursor:pointer;
+  transition:border-color .08s, color .08s, background-color .08s;
 }
-.tab.active{ background:var(--surface-3); color:var(--accent-signal); border-color:var(--border); }
+.tab:hover{ border-color:var(--line-hover); color:var(--text); }
+.tab.active{ background:var(--raised); color:var(--text); border-color:var(--text); }
 .tab-name{ outline:none; cursor:text; }
-.tab-del{ cursor:pointer; color:var(--text-faint); opacity:.65; font-size:12px; line-height:1; }
-.tab-del:hover{ opacity:1; color:var(--accent-warn); }
-.tabtools{ display:flex; gap:6px; margin-bottom:2px; }
-.btn.small{ padding:5px 8px; font-size:10px; }
+.tab-del{ cursor:pointer; color:var(--muted); font-size:12px; line-height:1; }
+.tab-del:hover{ color:var(--accent); }
+.tabtools{ display:flex; gap:4px; margin-bottom:0; }
+.btn.small{ height:28px; padding:0 8px; font-size:11px; }
 
 .toolbar{
-  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
-  background:var(--surface-3); border:1px solid var(--border-soft); border-bottom:none;
-  padding:8px 10px; border-radius:8px 8px 0 0;
-  font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+  display:flex; align-items:center; gap:4px; flex-wrap:wrap;
+  background:var(--panel); border:1px solid var(--line); border-bottom:none;
+  padding:10px 12px; border-radius:2px 2px 0 0;
+  font-size:11.5px;
   margin-top:10px;
 }
 .toolbar .spacer{ flex:1; }
-.toolbar .divider{ width:1px; align-self:stretch; background:var(--border-soft); margin:2px 2px; }
+.toolbar .divider{ width:1px; align-self:stretch; background:var(--line); margin:2px 6px; }
 .btn{
-  font-family:inherit; font-size:11px; letter-spacing:.02em;
-  background:var(--surface); color:var(--text); border:1px solid var(--border);
-  border-radius:5px; padding:6px 10px; cursor:pointer;
+  font-family:inherit; font-size:11.5px; font-weight:400; letter-spacing:.01em;
+  height:28px; background:transparent; color:var(--text); border:1px solid var(--line);
+  border-radius:2px; padding:0 10px; cursor:pointer;
+  transition:border-color .08s, background-color .08s, color .08s;
 }
-.btn:hover{ border-color:var(--accent-signal); color:var(--accent-signal); }
-.btn.warn:hover{ border-color:var(--accent-warn); color:var(--accent-warn); }
-.btn:disabled{ opacity:.35; cursor:default; }
-.btn:disabled:hover{ border-color:var(--border); color:var(--text); }
+.btn:hover{ border-color:var(--line-hover); }
+.btn.warn:hover{ border-color:var(--accent); color:var(--text); }
+.btn.warn[data-armed="1"]{ background:var(--accent-tint); border-color:var(--accent); color:var(--accent-pale); }
+.btn:disabled{ opacity:.4; cursor:default; }
+.btn:disabled:hover{ border-color:var(--line); color:var(--text); }
+.btn:focus-visible, .numinput:focus-visible, .rowlabelinput:focus-visible, .tab:focus-visible{ outline:1px solid var(--focus); outline-offset:1px; }
 .numinput{
-  width:44px; text-align:center; background:var(--surface); color:var(--text);
-  border:1px solid var(--border); border-radius:5px; font-family:inherit; font-size:11px; padding:6px 2px;
+  width:44px; height:28px; text-align:center; background:transparent; color:var(--text);
+  border:1px solid var(--line); border-radius:2px; font-family:inherit; font-weight:400; font-size:11.5px; padding:0 2px;
 }
+.numinput:hover{ border-color:var(--line-hover); }
 
 /* ---- patchbay stage ---- */
 .pbmeta{
-  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
-  background:var(--surface-3); border:1px solid var(--border-soft); border-top:none;
-  padding:10px 14px; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim);
+  display:flex; align-items:center; gap:16px; flex-wrap:wrap;
+  background:var(--panel); border:1px solid var(--line); border-top:1px solid var(--line);
+  padding:10px 12px; font-size:11px; color:var(--mut2);
 }
-.pbmeta .pbcount{ color:var(--accent-signal); }
+.pbmeta .pbcount{ color:var(--text); font-weight:400; }
 .pbmeta input.rowlabelinput{
-  background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:4px;
-  font-family:inherit; font-size:10.5px; padding:4px 6px; width:140px;
+  background:transparent; color:var(--text); border:1px solid var(--line); border-radius:2px;
+  font-family:inherit; font-weight:400; font-size:11px; height:26px; padding:0 8px; width:140px;
 }
-.pbmeta label{ display:flex; align-items:center; gap:6px; color:var(--text-faint); }
+.pbmeta input.rowlabelinput:hover{ border-color:var(--line-hover); }
+.pbmeta label{ display:flex; align-items:center; gap:8px; color:var(--muted); }
 
 .pbscroll{
   overflow-x:auto; overflow-y:hidden;
-  background:var(--surface-3); border:1px solid var(--border-soft); border-top:none;
-  border-radius:0 0 8px 8px; padding:16px 14px 14px;
+  background:var(--panel); border:1px solid var(--line); border-top:none;
+  border-radius:0 0 2px 2px; padding:16px 12px 14px;
 }
-/* No explicit width here on purpose: as a block-level flex container this
-   already fills whatever width .pbscroll gives it. Combined with .pbcol's
-   flex-grow below, that means columns spread out to use a wide window
-   instead of staying pinned to a fixed 78px and leaving the rest of the
-   window empty -- but they still have a min-width floor (see .pbcol), so
-   once the window's too narrow to fit every column at that floor, the row
-   overflows its own box and .pbscroll's overflow-x:auto kicks in exactly
-   as before. */
+.pbscroll::-webkit-scrollbar{ height:6px; }
+.pbscroll::-webkit-scrollbar-thumb{ background:rgba(232,228,220,.16); }
+.pbscroll::-webkit-scrollbar-thumb:hover{ background:rgba(232,228,220,.3); }
+/* No explicit width on purpose: as a block-level flex container this fills
+   .pbscroll; with .pbcol's flex-grow, columns spread across a wide window but
+   keep a min-width floor, past which .pbscroll scrolls horizontally. */
 .pbgrid{ display:flex; gap:3px; align-items:stretch; }
 
 .pbrowlabels{
-  position:sticky; left:0; z-index:2; background:var(--surface-3);
+  position:sticky; left:0; z-index:2; background:var(--panel);
   display:flex; flex-direction:column; width:118px; flex:none;
-  /* padding-top matches .pbcol's own padding-top below (reserved there for
-     its hover controls) so this column's group/top/link/bottom/num rows
-     start at the same vertical offset as every data column's -- otherwise
-     this column has no reason to reserve that space, its rows sit 15px
-     higher than everyone else's, and equalizeRowHeights() (which only
-     equalizes each row's HEIGHT, not the padding pushing a whole column's
-     rows down) can't fix a misalignment that starts above row 1. */
-  padding-top:15px; padding-right:10px; border-right:1px solid var(--border-soft); margin-right:7px;
+  /* padding-top matches .pbcol's padding-top (reserved there for its hover
+     controls) so this column's rows start at the same vertical offset as
+     every data column's; equalizeRowHeights() only syncs row heights. */
+  padding-top:15px; padding-right:10px; border-right:1px solid var(--line); margin-right:7px;
 }
 .pbcol{ position:relative; flex:1 1 78px; min-width:78px; display:flex; flex-direction:column; padding-top:15px; }
 .pbcol-controls{
@@ -139,81 +157,89 @@ h1{
 }
 .pbcol:hover .pbcol-controls{ opacity:1; }
 .pbcol-controls button{
-  width:15px; height:15px; border:none; background:transparent; color:var(--text-faint);
-  font-size:11px; line-height:15px; padding:0; cursor:pointer; border-radius:3px;
+  width:15px; height:15px; border:none; background:transparent; color:var(--muted);
+  font-size:11px; line-height:15px; padding:0; cursor:pointer; border-radius:2px;
 }
-.pbcol-controls button:hover{ color:var(--accent-signal); background:rgba(224,152,63,.14); }
-.pbcol-controls button.del:hover{ color:var(--accent-warn); background:rgba(201,112,95,.14); }
+.pbcol-controls button:hover{ color:var(--text); background:var(--raised-2); }
+.pbcol-controls button.del:hover{ color:var(--accent); background:var(--accent-tint); }
 
 .pbgroup{
-  min-height:15px; font-family:'IBM Plex Mono', monospace; font-size:9px; letter-spacing:.02em;
-  color:var(--text-dim); text-align:center; outline:none; cursor:text; margin-bottom:5px;
+  min-height:15px; font-size:9px; font-weight:400; letter-spacing:.02em;
+  color:var(--mut2); text-align:center; outline:none; cursor:text; margin-bottom:5px;
   word-break:break-word; line-height:1.3; padding:0 1px;
 }
 .pbrowlabels .pbgroup{ min-height:15px; }
-.pbgroup:empty:before{ content:'group'; color:var(--text-faint); opacity:.5; }
+.pbgroup:empty:before{ content:'group'; color:var(--muted); opacity:.5; }
+.pbgroup:focus{ color:var(--text); }
 
 .pbjack{
-  background:var(--surface); border:1.5px solid var(--border); font-family:'IBM Plex Mono', monospace;
-  font-size:9.5px; color:var(--text); padding:5px 5px; min-height:32px; outline:none; cursor:text;
+  background:var(--raised); border:1px solid var(--line-2);
+  font-size:9.5px; font-weight:400; color:var(--text); padding:5px 5px; min-height:32px; outline:none; cursor:text;
   word-break:break-word; overflow-wrap:anywhere; line-height:1.3; text-align:center;
   display:flex; align-items:center; justify-content:center;
+  transition:border-color .08s, background-color .08s;
 }
-.pbjack.top{ border-radius:5px 5px 0 0; border-bottom:none; }
-.pbjack.bottom{ border-radius:0 0 5px 5px; border-top:none; }
-.pbjack:empty:before{ content:attr(data-placeholder); color:var(--text-faint); }
-.pbjack:focus{ background:var(--surface-2); border-color:var(--accent-signal); z-index:1; position:relative; }
+.pbjack.top{ border-radius:2px 2px 0 0; border-bottom:none; }
+.pbjack.bottom{ border-radius:0 0 2px 2px; border-top:none; }
+.pbjack:empty:before{ content:attr(data-placeholder); color:var(--muted); font-weight:300; }
+.pbjack:hover{ border-color:var(--line-hover); }
+.pbjack:focus{ background:var(--raised-2); border-color:var(--text); z-index:1; position:relative; }
 
 .pblink{ height:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
-.pblink i{ display:block; width:0; height:100%; border-left:2px solid var(--text-faint); border-left-style:dashed; }
-.pblink.normalled i{ border-left-color:var(--accent-signal); border-left-style:solid; }
+.pblink i{ display:block; width:0; height:100%; border-left:2px solid var(--muted); border-left-style:dashed; }
+.pblink.normalled i{ border-left-color:var(--accent); border-left-style:solid; }
 .pbrowlabels .pblink{ justify-content:flex-start; }
-.pbrowlabels .pblink span{ font-size:8.5px; color:var(--text-faint); letter-spacing:.06em; }
+.pbrowlabels .pblink span{ font-size:9px; color:var(--muted); letter-spacing:2px; }
 
-.pbnum{ margin-top:5px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:9px; color:var(--text-faint); }
+.pbnum{ margin-top:5px; text-align:center; font-size:9px; color:var(--muted); }
 
 .rowlabel{
-  font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:var(--text-dim); outline:none; cursor:text;
-  padding:5px 0; min-height:32px; display:flex; align-items:center; letter-spacing:.03em;
+  font-size:9.5px; font-weight:400; color:var(--mut2); outline:none; cursor:text;
+  padding:5px 0; min-height:32px; display:flex; align-items:center; letter-spacing:.06em;
 }
+.rowlabel:focus{ color:var(--text); }
 .rowlabel.top{ border-bottom:none; }
 
 .pbnoteslabel{
-  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
-  color:var(--text-faint); margin:14px 0 6px;
+  font-size:10px; font-weight:400; letter-spacing:2.5px; text-transform:uppercase;
+  color:var(--muted); margin:22px 0 10px;
 }
-/* Multiple standalone note cards -- same pattern as the Signal Chain
-   diagram's own Notes section, rather than one big free-text box. Each
+/* Multiple standalone note cards rather than one big free-text box: each
    card is its own thought (what still needs deciding, a wiring caveat, a
-   TODO) so it can be added, retitled and removed independently instead of
-   living inside one undifferentiated paragraph. */
+   TODO) so it can be added, retitled and removed independently. */
 .pbnotesgrid{
-  display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px;
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:8px;
 }
 .pbnotecard{
-  position:relative; background:var(--surface); border:1px solid var(--border-soft);
-  border-radius:8px; padding:12px 32px 12px 14px;
+  position:relative; background:var(--panel); border:1px solid var(--line);
+  border-radius:2px; padding:12px 32px 14px 16px;
 }
 .pbnotecard-heading{
-  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
-  color:var(--accent-signal); outline:none; cursor:text; margin:0 0 8px; word-break:break-word;
+  font-size:10px; font-weight:400; letter-spacing:2.5px; text-transform:uppercase;
+  color:var(--mut2); outline:none; cursor:text; margin:0 0 8px; word-break:break-word;
 }
+.pbnotecard-heading:focus{ color:var(--text); }
 .pbnotecard-body{
   font-size:13px; color:var(--text); white-space:pre-wrap; outline:none; cursor:text;
   line-height:1.5; min-height:18px;
 }
-.pbnotecard-body:empty:before{ content:'What still needs deciding, or a note for next time…'; color:var(--text-faint); }
+.pbnotecard-body:empty:before{ content:'What still needs deciding, or a note for next time…'; color:var(--muted); }
 .pbnotecard-del{
   position:absolute; right:8px; top:9px; width:18px; height:18px; border:none;
-  background:transparent; color:var(--text-faint); font-size:14px; line-height:1;
-  cursor:pointer; padding:0; border-radius:3px;
+  background:transparent; color:var(--muted); font-size:14px; line-height:1;
+  cursor:pointer; padding:0; border-radius:2px;
 }
-.pbnotecard-del:hover{ color:var(--accent-warn); background:rgba(201,112,95,.12); }
-.pbnotesfoot{ margin:14px 0 0; }
-.pbnotesempty{ color:var(--text-faint); font-size:12.5px; margin:0; }
+.pbnotecard-del:hover{ color:var(--accent); background:var(--accent-tint); }
+.pbnotecard-del[data-armed="1"]{ color:var(--accent-pale); background:var(--accent-tint); }
+.pbnotesfoot{ margin:10px 0 0; }
+.pbnotesempty{ color:var(--muted); font-size:12.5px; margin:0; }
 
-footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--border-soft); padding-top:18px; margin-top:26px; }
-.copyright{ color:var(--text-faint); font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.04em; margin:12px 0 0; }
+footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); padding-top:16px; margin-top:26px; }
+.howto-hd{ font-size:10px; font-weight:400; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted); margin:0 0 10px; }
+.howto{ list-style:none; margin:0; padding:0; display:grid; row-gap:6px; max-width:90ch; }
+.howto li{ line-height:1.5; }
+.howto b{ color:var(--text); font-weight:400; margin-right:4px; }
+.copyright{ color:var(--muted); font-size:10.5px; letter-spacing:.04em; margin:12px 0 0; }
 
 @media (max-width:640px){
   .pbmeta{ gap:8px; }
@@ -224,9 +250,9 @@ footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--bord
 
 <div class="wrap">
 
-  <p class="eyebrow">Copperbay v1.0 by Copper Room</p>
+  <p class="eyebrow"><span class="np-name">Copperbay <small>v1.0</small></span> <span class="np-by">by Copper Room</span></p>
   <h1 id="appTitle" contenteditable="true" spellcheck="false"></h1>
-  <p class="subtitle">One tab per physical patchbay. Label each jack, mark which top/bottom pairs are normalled together, and Export Setup to keep a backup. Edits save to this browser automatically.</p>
+  <p class="subtitle">Plan your patchbay and print a point-out sheet. One tab is one physical patchbay. Your edits save in this browser automatically.</p>
 
   <div class="tabsrow">
     <div class="tabs" id="tabsBar"></div>
@@ -265,7 +291,21 @@ footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--bord
   <div class="pbnotesgrid" id="pbNotesGrid"></div>
   <p class="pbnotesfoot"><button class="btn" id="addNoteBtn">+ Add Note</button></p>
 
-  <footer>Rename any tab by clicking its name, or start a new bay with "+ Bay" — each tab keeps its own columns, row labels and notes. Click the line between a column's top and bottom jack to mark it normalled (solid) or isolated (dashed). Reset only clears the bay you're on; other tabs are untouched.</footer>
+  <footer>
+    <p class="howto-hd">How to use</p>
+    <ul class="howto">
+      <li><b>Bays.</b> Each tab is one patchbay with its own columns, row labels and notes. Click a tab's name to rename it. "+ Bay" adds a new one, "Duplicate" copies this one.</li>
+      <li><b>Labels.</b> Click any jack to type its label. Click the small "group" text above a column to name a group.</li>
+      <li><b>Row labels.</b> Set the top and bottom row names above the grid (for example "SEND / OUT" and "RETURN / IN"). Jack labels don't need to repeat them.</li>
+      <li><b>Normalling.</b> Click the line between a top and bottom jack to switch it: solid copper = normalled, dashed = isolated.</li>
+      <li><b>Columns.</b> Hover a column to duplicate (⧉) or delete (×) it. "+ Column" adds one, "+ Add Columns" adds the number in the box.</li>
+      <li><b>Notes.</b> "+ Add Note" makes a card for anything still undecided. Click × twice to delete one.</li>
+      <li><b>Undo.</b> Ctrl+Z undoes, Ctrl+Shift+Z redoes (Cmd on a Mac).</li>
+      <li><b>Backup.</b> "Export Setup" saves this bay as a file. "Import Setup" loads one back and replaces the bay you're on.</li>
+      <li><b>Print.</b> "Export PDF" makes a point-out sheet of every bay, one page per tab.</li>
+      <li><b>Reset.</b> "Reset Bay" clears only the bay you're on (click twice to confirm). Other tabs are untouched.</li>
+    </ul>
+  </footer>
   <p class="copyright" id="copyright">Copperbay v1.0 — © <span id="copyrightYear"></span> Copper Room. All rights reserved.</p>
 
 </div>
@@ -943,7 +983,7 @@ footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--bord
        same group/top/link/bottom/# column cards the app itself draws, so
        this reads as a snapshot of the tool rather than a generic table.
        jsPDF's standard 14 fonts are Helvetica/Times/Courier only (no
-       embedding IBM Plex Mono / Big Shoulders Display without shipping
+       embedding Inter without shipping
        font files, which this sandbox can't fetch to verify); Helvetica
        throughout (see drawHeader()) stands in for the app's own sans-first
        type system, with setCharSpace tracking mirroring the app's own CSS
@@ -952,10 +992,15 @@ footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--bord
        printed -- this sheet is meant to be viewed/shared as a document,
        the same way the app itself is dark; a light print-friendly variant
        is a separate option if that's ever wanted. */
+    // Copper Room palette (Build 2, matched to Copperlight): the app's
+    // #e8e4dc-at-opacity tokens, pre-blended onto #0a0a0a as solid RGB
+    // (bg + (text - bg) * alpha), since jsPDF has no alpha
+    // in the core API. surface = 3%, borderSoft = 10%, borderCol = 18%,
+    // textDim = 58%, textFaint = 38%; accent = copper #b5502f.
     var C = {
-      bg:[28,25,22], surface:[38,34,32], borderCol:[74,64,56], borderSoft:[58,51,46],
-      text:[238,230,217], textDim:[168,154,137], textFaint:[125,113,102],
-      accent:[224,152,63]
+      bg:[10,10,10], surface:[17,17,16], borderCol:[50,49,48], borderSoft:[32,32,31],
+      text:[232,228,220], textDim:[139,136,132], textFaint:[94,93,90],
+      accent:[181,80,47]
     };
     function fillC(c){ doc.setFillColor(c[0],c[1],c[2]); }
     function strokeC(c){ doc.setDrawColor(c[0],c[1],c[2]); }
@@ -1053,7 +1098,7 @@ footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--bord
 
     function drawHeader(){
       // jsPDF's standard 14 fonts are Helvetica/Times/Courier only -- no
-      // embedding IBM Plex Mono/Sans or Big Shoulders Display without
+      // embedding Inter without
       // shipping actual font files, which would mean either a live fetch
       // this sandbox has no way to verify reaches its target, or inlining
       // a large font binary neither of which this build can confirm looks
@@ -1064,16 +1109,19 @@ footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--bord
       // on the elements that use them, which costs nothing to verify
       // structurally and doesn't depend on any font actually loading.
       var y = marginTop;
-      doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setCharSpace(8.5*0.12);
-      inkC(C.accent);
+      // Nameplate tracking as on screen (11px / 4px letter-spacing); the
+      // title in plain (not bold) Helvetica standing in for Inter 300; the
+      // bay name as a muted section label.
+      doc.setFont('helvetica','normal'); doc.setFontSize(8); doc.setCharSpace(8*0.3);
+      inkC(C.text);
       doc.text(eyebrowText.toUpperCase(), marginX, y);
       y += 24;
-      doc.setFont('helvetica','bold'); doc.setFontSize(26); doc.setCharSpace(0);
+      doc.setFont('helvetica','normal'); doc.setFontSize(22); doc.setCharSpace(22*0.01);
       inkC(C.text);
-      doc.text(pdfSafe(app.title || 'My Patchbay Plan').toUpperCase(), marginX, y);
+      doc.text(pdfSafe(app.title || 'My Patchbay Plan'), marginX, y);
       y += 18;
-      doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setCharSpace(10*0.04);
-      inkC(C.accent);
+      doc.setFont('helvetica','normal'); doc.setFontSize(8.5); doc.setCharSpace(8.5*0.22);
+      inkC(C.textDim);
       doc.text(pdfSafe(tab.name).toUpperCase(), marginX, y);
       doc.setCharSpace(0);
       y += 16;
@@ -1111,7 +1159,7 @@ footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--bord
         var boxH = headH + bodyBlockH + 6;
         fillC(C.surface); strokeC(C.borderSoft); doc.setLineWidth(0.75);
         doc.rect(marginX, curY, usableW, boxH, 'FD');
-        doc.setFont('helvetica','bold'); doc.setFontSize(headSize); doc.setCharSpace(headSize*0.06); inkC(C.accent);
+        doc.setFont('helvetica','normal'); doc.setFontSize(headSize); doc.setCharSpace(headSize*0.25); inkC(C.textDim);
         doc.text(pdfSafe(note.heading || 'Untitled').toUpperCase(), marginX+padX, curY+headH/2, { baseline:'middle' });
         doc.setCharSpace(0);
         if(bodyLines.length){
@@ -1345,7 +1393,7 @@ footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--bord
   // equalizeRowHeights() above measured every cell's natural height using
   // whichever font was actually available at that instant -- normally the
   // browser's fallback, since the Google Fonts <link> in the head loads
-  // asynchronously and IBM Plex Mono/Sans/Big Shoulders Display typically
+  // asynchronously and Inter typically
   // aren't ready yet on first paint. Once the real webfont swaps in (a
   // "FOUT" -- flash of unstyled text), every label re-wraps at that font's
   // own metrics, which can silently invalidate the heights locked in against
