@@ -1,0 +1,3458 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Copperwire v1.0.1 by Copper Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+/* Base reset (carried over from the claude.ai artifact wrapper; the app rules below override parts of it). */
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}
+img{max-width:100%}
+[hidden]:not([hidden=until-found i]){display:none!important}
+:root{
+  --bg:#1c1916;
+  --surface:#262220;
+  --surface-2:#312b27;
+  --surface-3:#241f1c;
+  --border:#4a4038;
+  --border-soft:#3a332e;
+  --text:#eee6d9;
+  --text-dim:#a89a89;
+  --text-faint:#7d7166;
+  --accent-signal:#e0983f;
+  --accent-midi:#9a8bd0;
+  --accent-usbmidi:#b46bc7;
+  --accent-ethernet:#5b8dd6;
+  --accent-usb:#d6c15b;
+  --accent-thunderbolt:#c9539f;
+  --accent-bnc:#7fae5a;
+  --accent-adat:#4fa8a0;
+  --accent-spdif:#d1687e;
+  --accent-warn:#c9705f;
+  color-scheme: dark;
+}
+
+*{ box-sizing:border-box; }
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'IBM Plex Sans', -apple-system, sans-serif;
+  margin:0;
+  padding-inline:20px;
+  padding-block:32px;
+  line-height:1.5;
+}
+
+/* Scales with the window/monitor rather than pinning a fixed 1280px column --
+   a wide/maximized window should actually get a wider canvas, not just more
+   empty margin. Inner elements that need a readable line length (.subtitle,
+   figcaption, connrow/portrow inputs, etc.) already cap themselves in ch/px,
+   so they don't stretch just because this outer wrapper grows. */
+.wrap{ max-width:96vw; margin:0 auto; }
+
+.eyebrow{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent-signal); margin:0 0 8px;
+}
+h1{
+  font-family:'Big Shoulders Display', sans-serif;
+  font-weight:700; text-transform:uppercase; letter-spacing:.01em;
+  font-size:clamp(30px,5.5vw,48px); margin:0 0 6px; line-height:1;
+  outline:none; cursor:text;
+}
+.subtitle{ color:var(--text-dim); font-size:14.5px; margin:0 0 22px; max-width:70ch; }
+
+/* ---- tabs + toolbar ---- */
+.tabsrow{ display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:0; }
+.tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+.tab{
+  display:flex; align-items:center; gap:8px;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:.04em;
+  padding:8px 12px; border-radius:7px 7px 0 0; border:1px solid var(--border-soft);
+  border-bottom:none; background:var(--surface); color:var(--text-dim); cursor:pointer;
+}
+.tab.active{ background:var(--surface-3); color:var(--accent-signal); border-color:var(--border); }
+.tab-name{ outline:none; cursor:text; }
+.tab-del{
+  cursor:pointer; color:var(--text-faint); opacity:.65; font-size:12px; line-height:1;
+}
+.tab-del:hover{ opacity:1; color:var(--accent-warn); }
+.tabtools{ display:flex; gap:6px; margin-bottom:2px; }
+.btn.small{ padding:5px 8px; font-size:10px; }
+
+.toolbar{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  background:var(--surface-3); border:1px solid var(--border-soft); border-bottom:none;
+  padding:8px 10px; border-radius:8px 8px 0 0;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+  margin-top:10px;
+}
+.toolbar .spacer{ flex:1; }
+.btn{
+  font-family:inherit; font-size:11px; letter-spacing:.02em;
+  background:var(--surface); color:var(--text); border:1px solid var(--border);
+  border-radius:5px; padding:6px 10px; cursor:pointer;
+}
+.btn:hover{ border-color:var(--accent-signal); color:var(--accent-signal); }
+.btn.warn:hover{ border-color:var(--accent-warn); color:var(--accent-warn); }
+.btn.active{ background:var(--surface-2); border-color:var(--accent-signal); color:var(--accent-signal); }
+.btn:disabled{ opacity:.35; cursor:default; }
+.btn:disabled:hover{ border-color:var(--border); color:var(--text); }
+.zoomlabel{ color:var(--text-dim); min-width:42px; text-align:center; }
+
+/* ---- wire inspector ----
+   Docked in the tool chrome, between the toolbar and the canvas -- not an
+   overlay ON the canvas -- so it can show what a selected wire connects to
+   without covering nearby boxes/wires. Fixed min-height and always present
+   (even with nothing selected) so selecting/deselecting a wire never shifts
+   the canvas below it up or down. */
+.wireinspector{
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap; min-height:20px;
+  background:var(--surface-3); border:1px solid var(--border-soft); border-bottom:none;
+  padding:9px 12px;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+}
+.wireinspector-label{
+  flex:none; color:var(--text-faint); font-size:10px; letter-spacing:.1em; text-transform:uppercase;
+}
+.wireinspector-body{ flex:1; min-width:0; display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; }
+.wireinspector-placeholder{ color:var(--text-faint); }
+.wireinspector-route{ color:var(--text); }
+.wireinspector-sub{ color:var(--text-dim); letter-spacing:.02em; }
+.stagearea:fullscreen .wireinspector{ flex:none; }
+
+/* ---- canvas ---- */
+.stagewrap{
+  position:relative; overflow:hidden;
+  /* Was a flat min(62vh, 560px) -- capped at 560px no matter how big the
+     window got, so maximizing or moving to a wide/tall monitor never grew
+     the actual work area. Pure vh (with a floor for small windows) scales
+     continuously with the viewport instead, same as .wrap's width above. */
+  height:clamp(360px, 68vh, 100vh);
+  background:
+    radial-gradient(circle, var(--border-soft) 1px, transparent 1px) 0 0/22px 22px,
+    var(--surface-3);
+  border:1px solid var(--border-soft); border-radius:0 0 8px 8px;
+  touch-action:none; cursor:grab;
+}
+.stagewrap.panning{ cursor:grabbing; }
+.stagewrap.shift-armed{ cursor:crosshair; }
+
+/* Fullscreen: just a big clean view of the canvas, no editing chrome. */
+.stagearea:fullscreen{
+  display:flex; flex-direction:column; background:var(--bg);
+  padding:16px 20px; box-sizing:border-box; width:100%; height:100%;
+}
+.stagearea:fullscreen .stagewrap{ flex:1 1 auto; height:auto; min-height:0; }
+.stagearea:fullscreen figcaption{ flex:none; margin:10px 4px 0; }
+.stagearea:fullscreen .tabsrow{ flex:none; }
+.stagearea:fullscreen .toolbar{ flex:none; }
+
+.view-only .tabtools,
+.view-only .tab-del,
+.view-only .btn.edit-only{ display:none !important; }
+.view-only .tab-name{ pointer-events:none; cursor:default; }
+.view-only figcaption{ pointer-events:none; cursor:default; }
+.view-only #studioTitle{ pointer-events:none; cursor:default; }
+.view-only .node-grip,
+.view-only .node-dup,
+.view-only .node-del,
+.view-only .node-resize,
+.view-only .node-style,
+.view-only .text-grip,
+.view-only .text-rotate,
+.view-only .text-del{ display:none !important; }
+.view-only .node-title,
+.view-only .node-sub,
+.view-only .text-body{ pointer-events:none; cursor:default; }
+.view-only .edge-handle{ display:none; }
+.view-only .edge-hit{ pointer-events:none !important; }
+.stage{ position:absolute; left:0; top:0; transform-origin:0 0; }
+
+.node{
+  position:absolute; background:var(--surface); border:1.5px solid var(--border);
+  border-radius:7px; padding:8px 38px 10px 22px; font-family:'IBM Plex Mono', monospace;
+  box-sizing:border-box;
+}
+.node--hub{ background:var(--surface-2); border-color:var(--accent-signal); }
+.node--proc{ background:var(--surface-2); border-color:var(--border); }
+.node--io{ background:var(--surface); border-color:var(--text-dim); }
+.node-grip{
+  position:absolute; left:3px; top:6px; width:16px; text-align:center;
+  cursor:grab; color:var(--text-faint); font-size:12px; user-select:none;
+}
+.node-grip:active{ cursor:grabbing; }
+.node-del{
+  position:absolute; right:3px; top:3px; width:17px; height:17px; border:none;
+  background:transparent; color:var(--text-faint); font-size:13px; line-height:1;
+  cursor:pointer; padding:0; border-radius:3px;
+}
+.node-del:hover{ color:var(--accent-warn); background:rgba(201,112,95,.12); }
+.node-dup{
+  position:absolute; right:21px; top:3px; width:17px; height:17px; border:none;
+  background:transparent; color:var(--text-faint); font-size:11px; line-height:17px;
+  cursor:pointer; padding:0; border-radius:3px;
+}
+.node-dup:hover{ color:var(--accent-signal); background:rgba(224,152,63,.12); }
+.node-resize{
+  position:absolute; right:0; bottom:0; width:16px; height:16px;
+  cursor:nwse-resize; touch-action:none;
+}
+.node-resize::before{
+  content:''; position:absolute; right:3px; bottom:3px; width:8px; height:8px;
+  border-right:2px solid var(--text-faint); border-bottom:2px solid var(--text-faint);
+  border-radius:0 0 2px 0; pointer-events:none;
+}
+.node-resize:hover::before{ border-color:var(--accent-signal); }
+.node-style{
+  position:absolute; left:3px; bottom:3px; width:13px; height:13px; padding:0;
+  border-radius:3px; border:1.5px solid var(--border); cursor:pointer;
+  opacity:0; transition:opacity .15s;
+}
+.node:hover .node-style{ opacity:1; }
+.style-popover{
+  position:absolute; left:3px; bottom:22px; z-index:20;
+  background:var(--surface); border:1px solid var(--border); border-radius:6px;
+  padding:4px; display:flex; flex-direction:column; gap:1px;
+  box-shadow:0 4px 14px rgba(0,0,0,.4);
+}
+.style-option{
+  display:flex; align-items:center; gap:7px; padding:4px 8px; border-radius:4px;
+  cursor:pointer; font-family:'IBM Plex Mono',monospace; font-size:10.5px;
+  color:var(--text-dim); white-space:nowrap;
+}
+.style-option:hover{ background:var(--surface-2); color:var(--text); }
+.style-option.active{ color:var(--accent-signal); }
+.style-option.style-hint{
+  cursor:default; color:var(--text-faint); font-size:9.5px; letter-spacing:.06em; text-transform:uppercase;
+  padding:2px 8px 6px; margin-bottom:2px; border-bottom:1px solid var(--border-soft);
+}
+.style-option.style-hint:hover{ background:none; color:var(--text-faint); }
+.style-swatch{
+  width:12px; height:12px; border-radius:3px; border:1.5px solid; flex:none; box-sizing:border-box;
+}
+.node-title{
+  font-weight:600; font-size:11.5px; color:var(--text); outline:none;
+  white-space:normal; word-break:break-word; overflow-wrap:anywhere; cursor:text; user-select:none;
+}
+.node-title:focus{ user-select:text; }
+.node-sub{
+  margin-top:4px; font-size:9.8px; color:var(--text-dim); outline:none;
+  line-height:1.45; white-space:pre-wrap; word-break:break-word; overflow-wrap:anywhere;
+  cursor:text; user-select:none;
+}
+.node-sub:focus{ user-select:text; }
+.node--hub .node-title{ color:var(--accent-signal); }
+
+.textnote{
+  position:absolute; display:inline-flex; align-items:center; gap:3px;
+  max-width:260px;
+}
+.textnote .text-grip{
+  cursor:grab; color:var(--text-faint); font-size:11px; user-select:none;
+  opacity:0; transition:opacity .15s;
+}
+.textnote .text-grip:active{ cursor:grabbing; }
+.textnote .text-rotate{
+  cursor:pointer; color:var(--text-faint); font-size:12px; line-height:1; user-select:none;
+  opacity:0; transition:opacity .15s; padding:0 2px; border-radius:3px;
+}
+.textnote .text-rotate:hover{ color:var(--accent-signal); background:rgba(224,152,63,.12); }
+.textnote .text-body{
+  font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim);
+  outline:none; cursor:text; white-space:pre-wrap; word-break:break-word; padding:2px 5px; border-radius:4px;
+  min-width:14px; user-select:none;
+  /* Flex items shrink to a min-content size, and word-break:break-word lets that
+     min-content collapse to a single character -- without this the box would wrap
+     short text like "AUDIO" into one letter per line even in horizontal mode.
+     inline-size/max-inline-size (rather than width/max-width) track whichever axis
+     is actually the "line length" one, so this holds in both orientations: natural
+     size normally, wrap only once text is genuinely long. */
+  flex-shrink:0;
+  inline-size:max-content;
+  max-inline-size:220px;
+}
+.textnote .text-body:empty:before{ content:'Text…'; color:var(--text-faint); }
+.textnote .text-body:focus{ background:var(--surface-2); box-shadow:0 0 0 1px var(--border); color:var(--text); user-select:text; }
+.textnote .text-del{
+  cursor:pointer; color:var(--text-faint); font-size:12px; line-height:1; user-select:none;
+  opacity:0; transition:opacity .15s; padding:0 2px; border-radius:3px;
+}
+.textnote .text-del:hover{ color:var(--accent-warn); background:rgba(201,112,95,.12); }
+.textnote:hover .text-grip, .textnote:hover .text-del, .textnote:hover .text-rotate{ opacity:1; }
+
+.edge-handle{ opacity:0; cursor:grab; transition:opacity .15s; pointer-events:auto; }
+.edge-handle:hover{ opacity:1; }
+.edge-handle:active{ cursor:grabbing; }
+/* Inline wire-delete button (only ever rendered while a wire is selected --
+   see edge-del-btn in renderEdges) -- a circle + "x", cursor:pointer rather
+   than grab/grabbing since nothing here drags. Hover recolors solid warn,
+   with the "x" flipping to the dark canvas color for contrast against it,
+   the same "about to delete" feedback node-del/text-del give via color. */
+.edge-del-btn{ cursor:pointer; }
+.edge-del-btn circle{ transition:fill .12s; }
+.edge-del-btn:hover circle{ fill:var(--accent-warn); }
+.edge-del-btn:hover line{ stroke:#1c1916; }
+
+/* Multi-select: an outline rather than a border/size change, so selecting a
+   box or note never nudges its own layout or its wires' anchor points --
+   same reasoning as the wire-selection styling above. White (matching
+   SELECTED_COLOR, the wire-selection color) rather than the accent color so
+   it reads as "selected" against every box style/color, including hub boxes
+   that are already accent-colored themselves. */
+.node.selected{ outline:2px solid #fff; outline-offset:2px; }
+.textnote.selected{ outline:2px solid #fff; outline-offset:3px; border-radius:6px; }
+.marquee{
+  position:absolute; z-index:6; pointer-events:none;
+  border:1px solid var(--accent-signal); background:rgba(224,152,63,.15);
+}
+
+figcaption{ color:var(--text-faint); font-size:12px; margin:12px 4px 36px; max-width:85ch; outline:none; cursor:text; }
+figcaption:focus{ color:var(--text); }
+
+.legend{
+  display:flex; flex-wrap:wrap; gap:20px; margin:0 4px 40px;
+  font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim);
+}
+.legend span{ display:inline-flex; align-items:center; gap:8px; }
+.legend i{ display:inline-block; width:22px; height:0; border-top-width:2px; border-top-style:solid; }
+.legend .sig i{ border-color:var(--accent-signal); }
+.legend .midi i{ border-color:var(--accent-midi); border-top-style:dashed; }
+.legend .umidi i{ border-color:var(--accent-usbmidi); border-top-style:dashed; }
+.legend .eth i{ border-color:var(--accent-ethernet); }
+.legend .usb i{ border-color:var(--accent-usb); }
+.legend .tb i{ border-color:var(--accent-thunderbolt); }
+.legend .bnc i{ border-color:var(--accent-bnc); border-top-style:dashed; }
+.legend .adat i{ border-color:var(--accent-adat); }
+.legend .spdif i{ border-color:var(--accent-spdif); }
+
+/* ---- connections panel ---- */
+.connpanel{
+  background:var(--surface); border:1px solid var(--border-soft); border-radius:8px;
+  padding:14px 16px; margin:0 0 40px; font-size:12.5px;
+}
+.connpanel-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; }
+.connpanel h2{ margin:0 0 10px; font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--text-dim); }
+.connrow{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; padding:5px 6px; border-bottom:1px solid var(--border-soft); border-radius:4px; }
+/* The row matching whatever wire is currently selected on canvas -- see
+   syncSelectedEdgeUI/renderConnPanel. Left accent bar (inset, so it doesn't
+   affect row height/alignment) plus a tinted background reads clearly
+   without being as loud as a full border. */
+.connrow.connrow-selected{ background:var(--surface-2); box-shadow:inset 3px 0 0 var(--accent-signal); }
+.connrow select, .connrow input{
+  background:var(--surface-3); color:var(--text); border:1px solid var(--border); border-radius:4px;
+  font-family:'IBM Plex Mono',monospace; font-size:11px; padding:4px 6px; max-width:160px;
+}
+.connrow input[type=text]{ flex:1; min-width:80px; }
+.connrow input.conncount{ max-width:46px; text-align:center; padding:4px 2px; }
+.connrow button{ background:none; border:none; color:var(--text-faint); cursor:pointer; font-size:13px; }
+.connrow button:hover{ color:var(--accent-warn); }
+button.connrow-dup{
+  background:var(--surface-3); border:1px solid var(--border); color:var(--text-dim);
+  font-family:'IBM Plex Mono',monospace; font-size:10.5px; padding:5px 8px; border-radius:4px;
+  cursor:pointer;
+}
+button.connrow-dup:hover{ color:var(--accent-signal); border-color:var(--accent-signal); background:var(--surface-3); }
+.connadd{ margin-top:10px; }
+.connrow select.port-conflict{ border-color:var(--accent-warn); }
+.port-warn{
+  color:var(--accent-warn); font-size:10.5px; font-family:'IBM Plex Mono',monospace;
+  white-space:nowrap; cursor:help; user-select:none;
+}
+
+.portshint{ color:var(--text-faint); font-size:11.5px; margin:0 0 12px; line-height:1.5; }
+.portrow{ padding:8px 0; border-bottom:1px solid var(--border-soft); }
+.portrow-name{ font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text-dim); margin-bottom:5px; }
+.portrow textarea.portlist{
+  display:block; background:var(--surface-3); color:var(--text); border:1px solid var(--border); border-radius:4px;
+  font-family:'IBM Plex Mono',monospace; font-size:11px; padding:6px 8px;
+  width:100%; max-width:380px; min-height:30px; resize:none; overflow:hidden;
+  line-height:1.5; white-space:pre-wrap; word-break:break-word;
+}
+.portrange{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-top:6px; max-width:380px; }
+.portrange input{
+  width:auto; background:var(--surface-3); color:var(--text); border:1px solid var(--border);
+  border-radius:4px; font-family:'IBM Plex Mono',monospace; font-size:11px; padding:6px 8px;
+}
+.portrange-prefix{ flex:1; min-width:80px; max-width:150px; }
+.portrange-num{ max-width:56px; text-align:center; }
+
+/* ---- notes ---- */
+.notes{ display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:16px; margin-bottom:14px; }
+.card{ position:relative; background:var(--surface); border:1px solid var(--border-soft); border-radius:8px; padding:16px 18px; }
+.card h2{
+  font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.1em;
+  margin:0 26px 10px 0; color:var(--text-dim); outline:none; cursor:text;
+}
+.card h2.sig{ color:var(--accent-signal); }
+.card h2.midi{ color:var(--accent-midi); }
+.card h2.umidi{ color:var(--accent-usbmidi); }
+.card h2.eth{ color:var(--accent-ethernet); }
+.card h2.usb{ color:var(--accent-usb); }
+.card h2.tb{ color:var(--accent-thunderbolt); }
+.card h2.bnc{ color:var(--accent-bnc); }
+.card h2.adat{ color:var(--accent-adat); }
+.card h2.spdif{ color:var(--accent-spdif); }
+.card-body{ margin:0; font-size:13px; color:var(--text); white-space:pre-wrap; outline:none; cursor:text; line-height:1.5; }
+.card-del{
+  position:absolute; right:10px; top:12px; width:18px; height:18px; border:none;
+  background:transparent; color:var(--text-faint); font-size:14px; line-height:1;
+  cursor:pointer; padding:0; border-radius:3px;
+}
+.card-del:hover{ color:var(--accent-warn); background:rgba(201,112,95,.12); }
+.notesfoot{ margin:0 0 20px; }
+
+footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--border-soft); padding-top:18px; margin-top:8px; }
+.copyline{ color:var(--text-faint); font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.04em; margin:10px 0 0; }
+
+@media (max-width:640px){
+  .stagewrap{ height:clamp(320px, 56vh, 100vh); }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <p class="eyebrow">Copperwire v1.0.1 by Copper Room</p>
+  <h1 id="studioTitle" contenteditable="true" spellcheck="false"></h1>
+  <p class="subtitle">Drag boxes to rearrange, click any text to rename it, scroll/pinch or use the controls to zoom. Your edits save to this browser automatically.</p>
+
+  <div class="stagearea" id="stageArea">
+  <div class="tabsrow">
+    <div class="tabs" id="tabsBar"></div>
+    <div class="tabtools">
+      <button class="btn small" id="addTabBtn" title="Add a new tab">+ Tab</button>
+      <button class="btn small" id="dupTabBtn" title="Duplicate this tab">⧉ Duplicate</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" id="zoomOut" title="Zoom Out">–</button>
+    <span class="zoomlabel" id="zoomLabel">100%</span>
+    <button class="btn" id="zoomIn" title="Zoom In">+</button>
+    <button class="btn" id="fitBtn">Fit View</button>
+    <button class="btn" id="fullscreenBtn" title="View this diagram fullscreen, without editing controls (F)">⛶ Fullscreen</button>
+    <button class="btn edit-only" id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button>
+    <button class="btn edit-only" id="redoBtn" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+    <button class="btn edit-only" id="snapBtn" title="Snap boxes and text to the background grid (S)">Snap</button>
+    <button class="btn edit-only" id="addBoxBtn">+ Box</button>
+    <button class="btn edit-only" id="addTextBtn">+ Text</button>
+    <button class="btn edit-only" id="distributeBtn" title="Space selected boxes evenly, top-to-bottom (the top and bottom box stay put) — select 3 or more boxes first" disabled>⬍ Distribute</button>
+    <button class="btn edit-only" id="distributeHBtn" title="Space selected boxes evenly, left-to-right (the leftmost and rightmost box stay put) — select 3 or more boxes first" disabled>⬌ Distribute</button>
+    <button class="btn edit-only" id="sameWidthBtn" title="Make every selected box match the width of the box you shift-clicked FIRST — select 2 or more boxes first" disabled>Same Width</button>
+    <button class="btn edit-only" id="sameHeightBtn" title="Make every selected box match the height of the box you shift-clicked FIRST — select 2 or more boxes first" disabled>Same Height</button>
+    <button class="btn edit-only" id="connBtn">Connections</button>
+    <button class="btn edit-only" id="portsBtn" title="Name each box's inputs/outputs so connections can reference a specific one">Ports</button>
+    <div class="spacer"></div>
+    <button class="btn edit-only" id="importBtn">Import Setup</button>
+    <input type="file" id="importInput" accept=".json,application/json" hidden>
+    <button class="btn edit-only" id="copyBtn">Export Setup</button>
+    <button class="btn warn edit-only" id="resetBtn">Reset</button>
+  </div>
+
+  <div class="wireinspector" id="wireInspector">
+    <span class="wireinspector-label">Inspector</span>
+    <span class="wireinspector-body" id="wireInspectorBody">
+      <span class="wireinspector-placeholder">Select a wire to see its connection details.</span>
+    </span>
+  </div>
+
+  <div class="stagewrap" id="stageWrap">
+    <div class="stage" id="stage">
+      <svg id="edgesSvg" style="position:absolute; left:0; top:0; overflow:visible;"></svg>
+      <div id="nodesLayer" style="position:absolute; left:0; top:0;"></div>
+      <div id="textsLayer" style="position:absolute; left:0; top:0;"></div>
+      <svg id="handlesSvg" style="position:absolute; left:0; top:0; overflow:visible; pointer-events:none;"></svg>
+    </div>
+  </div>
+  <figcaption id="figcaptionText" contenteditable="true" spellcheck="false"></figcaption>
+  </div>
+
+  <div class="legend">
+    <span class="sig"><i></i>Audio</span>
+    <span class="midi"><i></i>MIDI DIN</span>
+    <span class="umidi"><i></i>USB MIDI</span>
+    <span class="eth"><i></i>Ethernet</span>
+    <span class="usb"><i></i>USB</span>
+    <span class="tb"><i></i>Thunderbolt</span>
+    <span class="bnc"><i></i>BNC</span>
+    <span class="adat"><i></i>ADAT</span>
+    <span class="spdif"><i></i>S/PDIF</span>
+  </div>
+
+  <div class="connpanel" id="connPanel" hidden>
+    <div class="connpanel-head">
+      <h2>Connections</h2>
+      <button class="btn small" id="connCloseBtn" title="Close (Esc)">Close ×</button>
+    </div>
+    <div id="connList"></div>
+    <button class="btn connadd" id="connAddBtn">+ Add Connection</button>
+  </div>
+
+  <div class="connpanel" id="portsPanel" hidden>
+    <div class="connpanel-head">
+      <h2>Box Ports</h2>
+      <button class="btn small" id="portsCloseBtn" title="Close (Esc)">Close ×</button>
+    </div>
+    <p class="portshint">Name a box's inputs/outputs (comma-separated) and its connections can point at a specific one — the label fills in automatically.</p>
+    <div id="portsList"></div>
+  </div>
+
+  <div class="notes" id="notesCurrent"></div>
+  <p class="notesfoot"><button class="btn" id="addNoteBtn">+ Add Note</button></p>
+
+  <footer>Rename any tab by clicking its name, or start a new one with "+ Tab" — each tab keeps its own diagram, notes and caption. Reset only clears the tab you're on, back to a blank canvas; your other tabs are untouched.</footer>
+  <p class="copyline">Copperwire v1.0.1 — © <span id="copyYear"></span> Copper Room. All rights reserved.</p>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
+  var genId = function(){ return 'n' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); };
+
+  function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function makeTab(name, fields){
+    return Object.assign({ id:genId(), name:name, nodes:[], edges:[], viewport:null, caption:'', notes:[], texts:[] }, fields||{});
+  }
+
+  function blankStarterTab(name){
+    var label = name || 'New Studio';
+    return makeTab(label, {
+      nodes:[{ id:genId(), x:40, y:40, w:420, h:140, type:'plain', title:label,
+               sub:'Empty canvas — drag from the toolbar to start, or use Duplicate to copy another tab.' }],
+      edges: [], caption:'', notes:[]
+    });
+  }
+
+  // Storage keys. KEY_APP is the current one; the others are read-only
+  // fallbacks so a diagram saved by an older version is never silently lost.
+  var KEY_APP = 'copperwire-v1';
+  var KEY_APP_OLD = 'copperroom-diagram-app-v2';
+  var KEY_SNAP = 'copperwire-v1-snap';
+  var KEY_SNAP_OLD = 'copperroom-diagram-snap';
+  var KEY_CURRENT_OLD = 'copperroom-signal-chain-current-v1';
+  var KEY_FUTURE_OLD  = 'copperroom-signal-chain-future-v1';
+
+  function normalizeOld(s){
+    if(!s || !Array.isArray(s.nodes) || !Array.isArray(s.edges)) return null;
+    return {
+      nodes: s.nodes, edges: s.edges, viewport: s.viewport || null,
+      caption: typeof s.caption === 'string' ? s.caption : '',
+      notes: Array.isArray(s.notes) ? s.notes : [],
+      texts: Array.isArray(s.texts) ? s.texts : []
+    };
+  }
+
+  function normalizeTab(t){
+    if(!Array.isArray(t.nodes)) t.nodes = [];
+    if(!Array.isArray(t.edges)) t.edges = [];
+    if(typeof t.caption !== 'string') t.caption = '';
+    if(!Array.isArray(t.notes)) t.notes = [];
+    if(!Array.isArray(t.texts)) t.texts = [];
+    if(!('viewport' in t)) t.viewport = null;
+    if(!t.id) t.id = genId();
+    if(typeof t.name !== 'string' || !t.name.trim()) t.name = 'Untitled';
+    // "Monitor Path" was retired as its own connection type -- it was always just
+    // an audio signal wearing a different color. Fold any saved data still using
+    // it into the signal type/color so existing diagrams keep working.
+    t.edges.forEach(function(e){ if(e.type==='mon') e.type='sig'; });
+    t.notes.forEach(function(n){ if(n.accent==='mon') n.accent='sig'; });
+    return t;
+  }
+
+  function loadApp(){
+    // Same schema under both keys: the current one first, then the pre-Copperwire
+    // key. The old key is only ever read, never deleted, so it stays a backup.
+    var appKeys = [KEY_APP, KEY_APP_OLD];
+    for(var k=0; k<appKeys.length; k++){
+      try{
+        var raw = localStorage.getItem(appKeys[k]);
+        if(raw){
+          var parsed = JSON.parse(raw);
+          if(parsed && Array.isArray(parsed.tabs) && parsed.tabs.length){
+            parsed.tabs.forEach(normalizeTab);
+            if(typeof parsed.title !== 'string' || !parsed.title.trim()) parsed.title = 'My Studio';
+            if(!parsed.tabs.some(function(t){ return t.id===parsed.activeTabId; })) parsed.activeTabId = parsed.tabs[0].id;
+            return parsed;
+          }
+        }
+      }catch(e){}
+    }
+
+    // Fresh install, or nothing valid under the current schema: look for the older
+    // two-tab format and migrate it, so existing work is never silently dropped.
+    var tabs = [];
+    try{
+      var rc = localStorage.getItem(KEY_CURRENT_OLD);
+      if(rc){ var pc = normalizeOld(JSON.parse(rc)); if(pc) tabs.push(makeTab('Current Studio', pc)); }
+    }catch(e){}
+    try{
+      var rf = localStorage.getItem(KEY_FUTURE_OLD);
+      if(rf){ var pf = normalizeOld(JSON.parse(rf)); if(pf && pf.nodes.length > 1) tabs.push(makeTab('Future Studio', pf)); }
+    }catch(e){}
+    if(!tabs.length){ tabs.push(blankStarterTab('My Studio')); }
+    return { title: 'My Studio', activeTabId: tabs[0].id, tabs: tabs };
+  }
+
+  var app = loadApp();
+
+  function state(){
+    return app.tabs.find(function(t){ return t.id===app.activeTabId; }) || app.tabs[0];
+  }
+  function persistApp(){
+    try{ localStorage.setItem(KEY_APP, JSON.stringify(app)); }catch(e){}
+  }
+
+  /* ---------- undo / redo ----------
+     Every edit already funnels through a single saveState() call once it's
+     done (drag/resize/edge-drag end, a box or text added or removed, a field
+     blurred, etc.) -- so rather than hand-instrumenting each of those call
+     sites separately, history just diffs the whole app against the last
+     point saveState() was called and, if the CONTENT actually changed, files
+     that as one undo step. Pure pan/zoom (the viewport) is tracked but
+     deliberately left out of that diff, so panning around never eats an undo
+     step of its own. */
+  var HISTORY_LIMIT = 100;
+  var historyPast = [];   // full JSON snapshots (oldest first)
+  var historyFuture = [];
+  var historyBaselineFull = null;
+  var historyBaselineKey = null;
+
+  function historyKey(a){
+    // Same shape as the app, minus each tab's viewport.
+    return JSON.stringify({
+      title: a.title,
+      activeTabId: a.activeTabId,
+      tabs: a.tabs.map(function(t){
+        return { id:t.id, name:t.name, nodes:t.nodes, edges:t.edges, texts:t.texts, notes:t.notes, caption:t.caption };
+      })
+    });
+  }
+
+  function saveState(){
+    var fullSnap = JSON.stringify(app);
+    var key = historyKey(app);
+    if(historyBaselineKey===null){
+      historyBaselineFull = fullSnap; historyBaselineKey = key;
+    } else if(key !== historyBaselineKey){
+      historyPast.push(historyBaselineFull);
+      if(historyPast.length > HISTORY_LIMIT) historyPast.shift();
+      historyFuture.length = 0;
+      historyBaselineFull = fullSnap; historyBaselineKey = key;
+    } else {
+      // Nothing undo-worthy changed (viewport-only, or a no-op save) -- still
+      // track the latest full snapshot so a later undo returns to the most
+      // recent view rather than an older one.
+      historyBaselineFull = fullSnap;
+    }
+    persistApp();
+    updateUndoRedoButtons();
+  }
+
+  function applyHistorySnapshot(snapStr){
+    var restored = JSON.parse(snapStr);
+    restored.tabs.forEach(normalizeTab);
+    app.title = restored.title;
+    app.activeTabId = restored.activeTabId;
+    app.tabs = restored.tabs;
+    historyBaselineFull = snapStr;
+    historyBaselineKey = historyKey(app);
+    persistApp();
+    setConnPanelOpen(false);
+    setPortsPanelOpen(false);
+    buildTabsDOM(); buildNodesDOM(); buildTextsDOM(); renderConnPanel(); renderPortsPanel(); buildNotesDOM(); renderCaption();
+    loadViewOrFit();
+    renderEdges();
+    updateUndoRedoButtons();
+  }
+
+  function undo(){
+    if(!historyPast.length) return;
+    historyFuture.push(historyBaselineFull);
+    if(historyFuture.length > HISTORY_LIMIT) historyFuture.shift();
+    applyHistorySnapshot(historyPast.pop());
+  }
+
+  function redo(){
+    if(!historyFuture.length) return;
+    historyPast.push(historyBaselineFull);
+    if(historyPast.length > HISTORY_LIMIT) historyPast.shift();
+    applyHistorySnapshot(historyFuture.pop());
+  }
+
+  function updateUndoRedoButtons(){
+    if(!undoBtn || !redoBtn) return;
+    undoBtn.disabled = !historyPast.length;
+    redoBtn.disabled = !historyFuture.length;
+  }
+
+  var view = { x:0, y:0, scale:1 };
+
+  var stageWrap = document.getElementById('stageWrap');
+  var stageEl   = document.getElementById('stage');
+  var svg       = document.getElementById('edgesSvg');
+  var nodesLayer= document.getElementById('nodesLayer');
+  var textsLayer= document.getElementById('textsLayer');
+  var handlesSvg= document.getElementById('handlesSvg');
+  var zoomLabel = document.getElementById('zoomLabel');
+  var connPanel = document.getElementById('connPanel');
+  var connList  = document.getElementById('connList');
+  var wireInspectorBody = document.getElementById('wireInspectorBody');
+  var portsPanel = document.getElementById('portsPanel');
+  var portsList  = document.getElementById('portsList');
+  var notesCurrent = document.getElementById('notesCurrent');
+  var figcaptionEl = document.getElementById('figcaptionText');
+  var titleEl = document.getElementById('studioTitle');
+  var tabsBar = document.getElementById('tabsBar');
+
+  function applyTransform(){
+    stageEl.style.transform = 'translate('+view.x+'px,'+view.y+'px) scale('+view.scale+')';
+    zoomLabel.textContent = Math.round(view.scale*100) + '%';
+  }
+
+  var saveViewportTimer = null;
+  function saveViewport(){
+    state().viewport = { x:view.x, y:view.y, scale:view.scale };
+    clearTimeout(saveViewportTimer);
+    saveViewportTimer = setTimeout(saveState, 300);
+  }
+
+  function canvasBounds(){
+    var nodes = state().nodes, texts = state().texts || [];
+    var maxX = 400, maxY = 400;
+    nodes.forEach(function(n){ maxX = Math.max(maxX, n.x+n.w+80); maxY = Math.max(maxY, n.y+n.h+80); });
+    texts.forEach(function(t){ maxX = Math.max(maxX, t.x+160); maxY = Math.max(maxY, t.y+40); });
+    return { w:maxX, h:maxY };
+  }
+
+  function fitView(){
+    var nodes = state().nodes, texts = state().texts || [];
+    if(!nodes.length && !texts.length) return;
+    var minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    nodes.forEach(function(n){
+      minX=Math.min(minX,n.x); minY=Math.min(minY,n.y);
+      maxX=Math.max(maxX,n.x+n.w); maxY=Math.max(maxY,n.y+n.h);
+    });
+    texts.forEach(function(t){
+      minX=Math.min(minX,t.x); minY=Math.min(minY,t.y);
+      maxX=Math.max(maxX,t.x+140); maxY=Math.max(maxY,t.y+20);
+    });
+    var pad = 50;
+    var cw = (maxX-minX)+pad*2, ch = (maxY-minY)+pad*2;
+    var rect = stageWrap.getBoundingClientRect();
+    var scale = clamp(Math.min(rect.width/cw, rect.height/ch), 0.15, 2.5);
+    view.scale = scale;
+    view.x = rect.width/2 - ((minX+maxX)/2)*scale;
+    view.y = rect.height/2 - ((minY+maxY)/2)*scale;
+    applyTransform();
+    saveViewport();
+  }
+
+  function zoomAt(cx, cy, factor){
+    var rect = stageWrap.getBoundingClientRect();
+    var newScale = clamp(view.scale*factor, 0.2, 2.5);
+    var wx = (cx-view.x)/view.scale, wy = (cy-view.y)/view.scale;
+    view.scale = newScale;
+    view.x = cx - wx*newScale;
+    view.y = cy - wy*newScale;
+    applyTransform();
+    saveViewport();
+  }
+
+  function loadViewOrFit(){
+    if(state().viewport){ view = Object.assign({x:0,y:0,scale:1}, state().viewport); applyTransform(); }
+    else { fitView(); }
+  }
+
+  /* ---------- node rendering ---------- */
+
+  function nodeById(id){ return state().nodes.find(function(n){ return n.id===id; }); }
+
+  // Box look is just node.type -- a leftover from how boxes were first grouped by
+  // gear category. Renamed here to plain, generic look names (what you'd actually
+  // pick a box's appearance by) so the picker doesn't leak that old categorization.
+  var STYLE_ORDER = ['plain','hub','proc','io'];
+  var STYLE_META = {
+    plain: { label:'Default', swatch:'var(--surface)',   swatchBorder:'var(--border)' },
+    hub:   { label:'Accent',  swatch:'var(--surface-2)', swatchBorder:'var(--accent-signal)' },
+    proc:  { label:'Panel',   swatch:'var(--surface-2)', swatchBorder:'var(--border)' },
+    io:    { label:'Outline', swatch:'var(--surface)',   swatchBorder:'var(--text-dim)' }
+  };
+
+  var openStylePopover = null;
+  var openStylePopoverBtn = null;
+
+  // The one connection currently "selected" by clicking its wire -- while
+  // set, that edge's handles (both endpoints and its bend, if it has one)
+  // stay fully visible instead of only on exact hover, so they're easy to
+  // find in a dense fan of parallel wires. Holds a direct reference to the
+  // edge object; renderEdges() clears it itself whenever it no longer
+  // appears in the current tab's edges (covers undo/redo, import, tab
+  // switch, reset, and deletion in one place rather than chasing every
+  // call site that can replace or drop the edges array).
+  var selectedEdge = null;
+  // Manual double-click tracking for wires (see the .edge-hit pointerdown
+  // handler in renderEdges): a real double-click's native 'dblclick' event
+  // only fires if both clicks land on the SAME DOM node, but selecting a
+  // wire re-renders (destroys and recreates) every edge's DOM node on the
+  // very first click -- so by the time the second click of a real
+  // double-click arrives, its target is already a different node than the
+  // first click's, and the browser never recognizes it as a double-click at
+  // all. Tracking clicks against the edge *object* (which is stable across
+  // renders) instead of the DOM node sidesteps this entirely.
+  var lastWireClick = null;
+  function closeStylePopover(){
+    if(openStylePopover){
+      openStylePopover.remove();
+      openStylePopover = null;
+      openStylePopoverBtn = null;
+      document.removeEventListener('pointerdown', onDocPointerDownForStylePopover, true);
+    }
+  }
+  function onDocPointerDownForStylePopover(e){
+    // A real click fires pointerdown (caught here, in the capture phase) before its
+    // own click event. The popover's trigger button is exempted so its own click
+    // handler -- which toggles the popover closed when clicked again -- is the only
+    // thing deciding what happens to it; otherwise this listener would close it out
+    // from under that handler first, and it would immediately reopen a fresh one.
+    if(openStylePopover && e.target !== openStylePopoverBtn && !openStylePopover.contains(e.target)) closeStylePopover();
+  }
+  function applyStyleButtonLook(btn, type){
+    var meta = STYLE_META[type] || STYLE_META.plain;
+    btn.style.background = meta.swatch;
+    btn.style.borderColor = meta.swatchBorder;
+    btn.title = 'Box style: ' + meta.label + ' (click to change)';
+  }
+  // Sets .type on every box in `ids` and refreshes each one's own DOM (its
+  // node--<type> class, and its own style-button swatch) to match -- used
+  // both for the plain single-box case (ids.length===1, the only case that
+  // existed before) and for applying one style to a whole multi-selection at
+  // once (see openStylePopoverFor). className is reset wholesale on each
+  // affected box, same as the single-box path always did, which as a side
+  // effect drops any `.selected` outline class that happened to be sitting
+  // on it -- updateSelectionHighlight() at the end puts it back on whichever
+  // of these boxes are actually still selected, rather than leaving a
+  // selected box's ring silently gone after a style change.
+  function applyStyleToNodes(styleKey, ids){
+    ids.forEach(function(id){
+      var m = nodeById(id);
+      if(!m) return;
+      m.type = styleKey;
+      var elx = nodesLayer.querySelector('.node[data-id="'+id+'"]');
+      if(elx){
+        elx.className = 'node node--'+m.type;
+        var sb = elx.querySelector('.node-style');
+        if(sb) applyStyleButtonLook(sb, m.type);
+      }
+    });
+    updateSelectionHighlight();
+  }
+  function openStylePopoverFor(btn, n, el){
+    var reopeningSame = openStylePopover && openStylePopover.dataset.forNodeId === n.id;
+    closeStylePopover();
+    if(reopeningSame) return; // clicking the same box's style button again just closes it
+
+    // Opening the picker from a box that's part of an active multi-selection
+    // (more than one member -- a lone Shift-click doesn't count as a group,
+    // same threshold startDrag/startGroupDrag already use for group-drag)
+    // applies whatever gets picked to every selected box at once, not just
+    // this one -- picking a look for one box in a group almost always means
+    // "make them all match," not "just this one." Opening it from a box
+    // that ISN'T part of the current selection -- even while other boxes
+    // elsewhere are selected -- only ever affects that one box, same as
+    // this always worked before multi-select existed.
+    var groupIds = (selectedIds.size > 1 && selectedIds.has(n.id))
+      ? state().nodes.filter(function(m){ return selectedIds.has(m.id); }).map(function(m){ return m.id; })
+      : [n.id];
+    // An option only lights up "active" when EVERY affected box already
+    // shares that exact style -- a mixed-style group shows no option
+    // highlighted, rather than misleadingly showing just this one box's own
+    // current look as if it already applied to the whole group.
+    var commonType = groupIds.every(function(id){ var m = nodeById(id); return m && m.type === n.type; }) ? n.type : null;
+
+    var pop = document.createElement('div');
+    pop.className = 'style-popover';
+    pop.dataset.forNodeId = n.id;
+    pop.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+    if(groupIds.length > 1){
+      var hint = document.createElement('div');
+      hint.className = 'style-option style-hint';
+      hint.textContent = 'Apply to all ' + groupIds.length + ' selected';
+      pop.appendChild(hint);
+    }
+    STYLE_ORDER.forEach(function(styleKey){
+      var meta = STYLE_META[styleKey];
+      var row = document.createElement('div');
+      row.className = 'style-option' + (styleKey===commonType ? ' active' : '');
+      var sw = document.createElement('span');
+      sw.className = 'style-swatch';
+      sw.style.background = meta.swatch;
+      sw.style.borderColor = meta.swatchBorder;
+      var label = document.createElement('span');
+      label.textContent = meta.label;
+      row.appendChild(sw); row.appendChild(label);
+      row.addEventListener('click', function(e){
+        e.stopPropagation();
+        applyStyleToNodes(styleKey, groupIds);
+        closeStylePopover();
+        saveState();
+      });
+      pop.appendChild(row);
+    });
+    el.appendChild(pop);
+    openStylePopover = pop;
+    openStylePopoverBtn = btn;
+    setTimeout(function(){ document.addEventListener('pointerdown', onDocPointerDownForStylePopover, true); }, 0);
+  }
+
+  function buildNodesDOM(){
+    closeStylePopover();
+    nodesLayer.innerHTML = '';
+    state().nodes.forEach(function(n){
+      var el = document.createElement('div');
+      el.className = 'node node--'+n.type;
+      el.dataset.id = n.id;
+      el.style.left = n.x+'px';
+      el.style.top = n.y+'px';
+      el.style.width = n.w+'px';
+      el.style.minHeight = n.h+'px';
+
+      var grip = document.createElement('div');
+      grip.className = 'node-grip';
+      grip.textContent = '⠥⠥';
+      grip.title = 'drag';
+
+      var del = document.createElement('button');
+      del.className = 'node-del';
+      del.type = 'button';
+      del.textContent = '×';
+      del.title = 'delete';
+
+      var dup = document.createElement('button');
+      dup.className = 'node-dup';
+      dup.type = 'button';
+      dup.textContent = '⧉';
+      dup.title = 'duplicate box';
+
+      var title = document.createElement('div');
+      title.className = 'node-title';
+      title.contentEditable = 'true';
+      title.spellcheck = false;
+      title.textContent = n.title;
+
+      var sub = document.createElement('div');
+      sub.className = 'node-sub';
+      sub.contentEditable = 'true';
+      sub.spellcheck = false;
+      sub.textContent = n.sub || '';
+
+      var resize = document.createElement('div');
+      resize.className = 'node-resize';
+      resize.title = 'resize';
+
+      var styleBtn = document.createElement('button');
+      styleBtn.className = 'node-style';
+      styleBtn.type = 'button';
+      applyStyleButtonLook(styleBtn, n.type);
+
+      el.appendChild(grip); el.appendChild(dup); el.appendChild(del); el.appendChild(title); el.appendChild(sub); el.appendChild(resize); el.appendChild(styleBtn);
+      nodesLayer.appendChild(el);
+      n.h = el.offsetHeight; // box only ever grows to fit wrapped text; sync the stored height to match
+
+      // Shift+click anywhere on the box (including its grip/title/etc, all of
+      // which stop the event from bubbling for their own reasons) toggles it
+      // into/out of the multi-selection instead of whatever that spot would
+      // normally do. Capture phase so this runs before any of those children's
+      // own bubble-phase handlers -- e.g. before the grip's pointerdown would
+      // otherwise start a normal single-box drag.
+      el.addEventListener('pointerdown', function(e){
+        if(e.shiftKey && !isFullscreenActive()){
+          e.preventDefault(); e.stopPropagation();
+          toggleSelected(n.id);
+        }
+      }, true);
+      grip.addEventListener('pointerdown', function(e){ startDrag(e, n, el); });
+      resize.addEventListener('pointerdown', function(e){ startResize(e, n, el); });
+      dup.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      dup.addEventListener('click', function(e){ e.stopPropagation(); duplicateNode(n); });
+      del.addEventListener('click', function(e){ e.stopPropagation(); armDelete(del, n.id); });
+      styleBtn.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      styleBtn.addEventListener('click', function(e){ e.stopPropagation(); openStylePopoverFor(styleBtn, n, el); });
+      title.addEventListener('blur', function(){
+        n.title = title.textContent.trim() || 'UNTITLED';
+        title.textContent = n.title;
+        n.h = el.offsetHeight; renderEdges();
+        if(!connPanel.hidden) renderConnPanel();
+        if(!portsPanel.hidden) renderPortsPanel();
+        saveState();
+      });
+      title.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); title.blur(); } });
+      sub.addEventListener('blur', function(){
+        n.sub = sub.innerText.replace(/\n+$/,'');
+        n.h = el.offsetHeight; renderEdges();
+        saveState();
+      });
+      title.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      sub.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+    });
+    pruneSelectedIds();
+    updateSelectionHighlight();
+  }
+
+  function duplicateNode(n){
+    var copy = deepClone(n);
+    copy.id = genId();
+    copy.title = n.title + ' Copy';
+    var nx = n.x + SNAP*2, ny = n.y + SNAP*2;
+    copy.x = snapOn ? snapVal(nx) : nx;
+    copy.y = snapOn ? snapVal(ny) : ny;
+    // A duplicate is a fresh box, not a wired-up one -- its connections would have
+    // pointed at the ports/role of the original, which rarely makes sense for a copy.
+    state().nodes.push(copy);
+    buildNodesDOM(); renderEdges(); renderConnPanel(); renderPortsPanel(); saveState();
+  }
+
+  function armDelete(btn, id){
+    if(btn.dataset.armed==='1'){
+      state().nodes = state().nodes.filter(function(n){ return n.id!==id; });
+      state().edges = state().edges.filter(function(e){ return e.from!==id && e.to!==id; });
+      buildNodesDOM(); renderEdges(); renderConnPanel(); renderPortsPanel(); saveState();
+    } else {
+      btn.dataset.armed='1'; btn.textContent='✓';
+      setTimeout(function(){ if(btn.dataset.armed==='1'){ btn.dataset.armed='0'; btn.textContent='×'; } }, 3000);
+    }
+  }
+
+  /* ---------- free text annotations ---------- */
+
+  function buildTextsDOM(){
+    textsLayer.innerHTML = '';
+    (state().texts || []).forEach(function(t){
+      var el = document.createElement('div');
+      el.className = 'textnote';
+      el.dataset.id = t.id;
+      el.style.left = t.x+'px';
+      el.style.top = t.y+'px';
+
+      var grip = document.createElement('span');
+      grip.className = 'text-grip';
+      grip.textContent = '⠥⠥';
+      grip.title = 'drag';
+
+      var rot = document.createElement('span');
+      rot.className = 'text-rotate';
+
+      var body = document.createElement('span');
+      body.className = 'text-body';
+      body.contentEditable = 'true';
+      body.spellcheck = false;
+      body.textContent = t.text || '';
+      // Vertical text uses writing-mode (not a rotate transform), so typing,
+      // the caret and arrow keys all still behave normally while editing.
+      function applyOrientation(){
+        body.style.writingMode = t.vertical ? 'vertical-rl' : 'horizontal-tb';
+        rot.textContent = t.vertical ? '↕' : '↔';
+        rot.title = t.vertical ? 'Switch to horizontal text' : 'Switch to vertical text';
+      }
+      applyOrientation();
+
+      var del = document.createElement('span');
+      del.className = 'text-del';
+      del.textContent = '×';
+      del.title = 'delete';
+
+      el.appendChild(grip); el.appendChild(rot); el.appendChild(body); el.appendChild(del);
+      textsLayer.appendChild(el);
+
+      // Same Shift+click-to-toggle as buildNodesDOM's boxes -- see the comment
+      // there for why this is a capture-phase listener on the whole element.
+      el.addEventListener('pointerdown', function(e){
+        if(e.shiftKey && !isFullscreenActive()){
+          e.preventDefault(); e.stopPropagation();
+          toggleSelected(t.id);
+        }
+      }, true);
+      grip.addEventListener('pointerdown', function(e){ startDrag(e, t, el); });
+      rot.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      rot.addEventListener('click', function(e){
+        e.stopPropagation();
+        t.vertical = !t.vertical;
+        applyOrientation();
+        saveState();
+      });
+      body.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      body.addEventListener('blur', function(){ t.text = body.textContent.trim(); saveState(); });
+      body.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); body.blur(); } });
+      del.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      del.addEventListener('click', function(e){ e.stopPropagation(); armTextDelete(del, t.id); });
+    });
+    pruneSelectedIds();
+    updateSelectionHighlight();
+  }
+
+  function armTextDelete(el, id){
+    if(el.dataset.armed==='1'){
+      state().texts = (state().texts || []).filter(function(t){ return t.id!==id; });
+      buildTextsDOM(); saveState();
+    } else {
+      el.dataset.armed='1'; el.textContent='✓';
+      setTimeout(function(){ if(el.dataset.armed==='1'){ el.dataset.armed='0'; el.textContent='×'; } }, 3000);
+    }
+  }
+
+  /* ---------- multi-select (boxes + text notes) ----------
+     A set of node/text ids currently selected as a group, so dragging any one
+     of them by its grip moves all of them together. Populated by rubber-band
+     marquee-dragging (Shift+drag on empty canvas -- see startMarquee below) or
+     by Shift-clicking individual boxes/notes one at a time. Node ids and text
+     ids never collide (genId() is globally unique across both), so one Set
+     covers both kinds without needing to track which type each id belongs to.
+     Like selectedEdge, this is pure transient UI state -- not part of `app`,
+     not persisted, not undo/redo-tracked, not round-tripped through
+     Export/Import. pruneSelectedIds() is its self-heal, called from both
+     buildNodesDOM and buildTextsDOM so it stays correct across undo/redo,
+     import, tab switch, reset, and delete without any of those call sites
+     needing to know this feature exists. */
+  var selectedIds = new Set();
+
+  function updateSelectionHighlight(){
+    nodesLayer.querySelectorAll('.node').forEach(function(elx){
+      elx.classList.toggle('selected', selectedIds.has(elx.dataset.id));
+    });
+    textsLayer.querySelectorAll('.textnote').forEach(function(elx){
+      elx.classList.toggle('selected', selectedIds.has(elx.dataset.id));
+    });
+    // "Distribute" only means something with at least 3 selected BOXES (two
+    // boxes have exactly one gap between them -- nothing to equalize against;
+    // a selected text note doesn't count, since it carries no stored height
+    // for the spacing math below to use). Re-checked on every selection
+    // change through this one shared choke point, same as the highlight above.
+    // Both the vertical and horizontal buttons share this exact threshold --
+    // the axis changes which coordinate/size the math uses, not how many
+    // boxes are required to make "even spacing" a meaningful ask.
+    // Same Width/Height (v66) only ever need a reference box plus one other
+    // to match against, so they use a lower threshold (2) than Distribute's
+    // 3 -- computed from the same shared boxCount rather than a second pass.
+    if(distributeBtn || distributeHBtn || sameWidthBtn || sameHeightBtn){
+      var boxCount = state().nodes.filter(function(n){ return selectedIds.has(n.id); }).length;
+      if(distributeBtn) distributeBtn.disabled = boxCount < 3;
+      if(distributeHBtn) distributeHBtn.disabled = boxCount < 3;
+      if(sameWidthBtn) sameWidthBtn.disabled = boxCount < 2;
+      if(sameHeightBtn) sameHeightBtn.disabled = boxCount < 2;
+    }
+  }
+  function toggleSelected(id){
+    if(selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
+    updateSelectionHighlight();
+  }
+  function clearSelection(){
+    if(selectedIds.size){ selectedIds.clear(); updateSelectionHighlight(); }
+  }
+  function pruneSelectedIds(){
+    if(!selectedIds.size) return;
+    var valid = new Set();
+    state().nodes.forEach(function(n){ if(selectedIds.has(n.id)) valid.add(n.id); });
+    (state().texts||[]).forEach(function(t){ if(selectedIds.has(t.id)) valid.add(t.id); });
+    selectedIds = valid;
+  }
+
+  var SNAP = 22;
+  var snapOn = true;
+  try{ var rawSnap = localStorage.getItem(KEY_SNAP); if(rawSnap === null) rawSnap = localStorage.getItem(KEY_SNAP_OLD); snapOn = rawSnap !== '0'; }catch(e){}
+  function snapVal(v){ return Math.round(v/SNAP)*SNAP; }
+
+  // Snapping a box to the fixed background grid only works if every box already
+  // sits on that grid -- imported/duplicated boxes rarely do, so grid-snap alone
+  // could never bring two boxes flush against each other. Snapping to nearby boxes'
+  // own edges/centers (classic "align to shape" behavior) fixes that: it takes
+  // priority over the grid whenever another box is close enough, and falls back to
+  // the grid otherwise.
+  function snapAxis(value, size, refs, tol){
+    var selfPts = [value, value+size, value+size/2];
+    var bestD = null;
+    selfPts.forEach(function(sv){
+      refs.forEach(function(r){
+        var d = r - sv;
+        if(Math.abs(d) <= tol && (bestD===null || Math.abs(d) < Math.abs(bestD))) bestD = d;
+      });
+    });
+    return bestD===null ? null : value + bestD;
+  }
+
+  function snapNodePosition(n, rawX, rawY){
+    var tol = 8 / Math.max(view.scale, 0.0001);
+    var xs = [], ys = [];
+    state().nodes.forEach(function(m){
+      if(m===n) return;
+      xs.push(m.x, m.x+m.w, m.x+m.w/2);
+      ys.push(m.y, m.y+m.h, m.y+m.h/2);
+    });
+    var sx = snapAxis(rawX, n.w, xs, tol);
+    var sy = snapAxis(rawY, n.h, ys, tol);
+    return {
+      x: sx===null ? snapVal(rawX) : sx,
+      y: sy===null ? snapVal(rawY) : sy
+    };
+  }
+
+  function startDrag(e, n, el){
+    e.preventDefault(); e.stopPropagation();
+
+    // Dragging a box/note that's part of the active multi-selection (and that
+    // selection has more than one member -- a lone Shift-click doesn't count
+    // as "group mode") moves every selected box/note together. Dragging
+    // anything else exits whatever multi-selection was active and falls
+    // through to the normal single-item drag below, same as always.
+    if(selectedIds.size > 1 && selectedIds.has(n.id)){
+      startGroupDrag(e, new Set(selectedIds));
+      return;
+    }
+    if(selectedIds.size) clearSelection();
+
+    var startX=e.clientX, startY=e.clientY, nx=n.x, ny=n.y;
+    var isBox = typeof n.w === 'number' && typeof n.h === 'number';
+    function move(ev){
+      var dx=(ev.clientX-startX)/view.scale, dy=(ev.clientY-startY)/view.scale;
+      var x = nx+dx, y = ny+dy;
+      if(snapOn){
+        if(isBox){
+          var snapped = snapNodePosition(n, x, y);
+          x = snapped.x; y = snapped.y;
+        } else {
+          x = snapVal(x); y = snapVal(y);
+        }
+      }
+      n.x = x; n.y = y;
+      el.style.left = n.x+'px'; el.style.top = n.y+'px';
+      renderEdges();
+    }
+    function up(){
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      saveState();
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+
+  // Moves every node/text in groupIds by the same raw delta. Deliberately
+  // uses only plain grid-snap on the DELTA (never snapNodePosition's
+  // neighbor-aware snapping, and never per-member) -- snapping each member's
+  // own absolute position independently would fight the group's own internal
+  // spacing (members could snap against each other, or against wherever a
+  // sibling in the same moving group used to be), silently distorting the
+  // layout the user is trying to move intact. Snapping the shared delta
+  // instead keeps every member's relative position to every other member
+  // exactly as it was, and still lands the whole group on the grid.
+  function startGroupDrag(e, groupIds){
+    var startX=e.clientX, startY=e.clientY;
+    var members = [];
+    state().nodes.forEach(function(m){
+      if(groupIds.has(m.id)) members.push({ obj:m, el:nodesLayer.querySelector('.node[data-id="'+m.id+'"]'), ox:m.x, oy:m.y });
+    });
+    (state().texts||[]).forEach(function(m){
+      if(groupIds.has(m.id)) members.push({ obj:m, el:textsLayer.querySelector('.textnote[data-id="'+m.id+'"]'), ox:m.x, oy:m.y });
+    });
+    function move(ev){
+      var dx=(ev.clientX-startX)/view.scale, dy=(ev.clientY-startY)/view.scale;
+      if(snapOn){ dx = snapVal(dx); dy = snapVal(dy); }
+      members.forEach(function(mem){
+        mem.obj.x = mem.ox+dx; mem.obj.y = mem.oy+dy;
+        if(mem.el){ mem.el.style.left = mem.obj.x+'px'; mem.el.style.top = mem.obj.y+'px'; }
+      });
+      renderEdges();
+    }
+    function up(){
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      saveState();
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+
+  var MIN_NODE_W = 88, MIN_NODE_H = 44;
+  function startResize(e, n, el){
+    e.preventDefault(); e.stopPropagation();
+    var startX=e.clientX, startY=e.clientY, nw=n.w, nh=n.h;
+    function move(ev){
+      var dx=(ev.clientX-startX)/view.scale, dy=(ev.clientY-startY)/view.scale;
+      var w = nw+dx, h = nh+dy;
+      if(snapOn){ w = snapVal(w); h = snapVal(h); }
+      n.w = Math.max(MIN_NODE_W, w);
+      var targetH = Math.max(MIN_NODE_H, h);
+      el.style.width = n.w+'px'; el.style.minHeight = targetH+'px';
+      // wrapped text may need more room than the dragged target — never let it clip
+      n.h = Math.max(targetH, el.offsetHeight);
+      renderEdges();
+    }
+    function up(){
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      saveState();
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+  }
+
+  /* ---------- edge rendering ---------- */
+
+  var SVG_NS = 'http://www.w3.org/2000/svg';
+  var COLORS = { sig:'#e0983f', midi:'#9a8bd0', umidi:'#b46bc7', eth:'#5b8dd6', usb:'#d6c15b', tb:'#c9539f', bnc:'#7fae5a', adat:'#4fa8a0', spdif:'#d1687e' };
+  var EDGE_TYPES = ['sig','midi','umidi','eth','usb','tb','bnc','adat','spdif'];
+  // Shared human-readable name per connection type -- the Connections panel's
+  // own type <select> used to keep its own local copy of this; hoisted here
+  // so it can also drive the wire inspector box (see syncSelectedEdgeUI)
+  // without a second copy to keep in sync.
+  var TYPE_LABELS = { sig:'Audio', midi:'MIDI DIN', umidi:'USB MIDI', eth:'Ethernet', usb:'USB', tb:'Thunderbolt', bnc:'BNC', adat:'ADAT', spdif:'S/PDIF' };
+  // The currently-selected wire (see `selectedEdge`) is drawn in this color
+  // instead of its own type color -- a fixed, unmistakable color reads as
+  // "selected" far better than just a thicker line in the same hue, which
+  // was easy to miss against the rest of a dense fan-out.
+  var SELECTED_COLOR = '#ffffff';
+  // Outline color for the small drag handles (endpoint circles + bend
+  // square) -- these are filled with the connection's own type color, same
+  // as the wire, so on an unselected hover they can visually merge into the
+  // line right where it bends. A thin dark outline (the app's own canvas
+  // background color) keeps the handle's shape readable regardless of what
+  // color the wire underneath it happens to be.
+  var HANDLE_OUTLINE = '#1c1916';
+  // Same color as --accent-warn in the stylesheet -- used for the inline
+  // wire-delete button's idle stroke/× (see edge-del-btn below), matching
+  // every other delete affordance in this app (node-del/text-del/tab-del's
+  // hover color, the Reset button). Kept as a plain JS constant rather than
+  // read from the CSS custom property since SVG presentation attributes
+  // (stroke=, fill=) don't resolve var() the way element style does.
+  var ACCENT_WARN = '#c9705f';
+  // Dashed + thinner: control/clock signals, not program audio (MIDI, USB MIDI, BNC word clock).
+  var DASHED_TYPES = { midi:true, umidi:true, bnc:true };
+  // The full rendered point list (pA..pB) AND which of its interior points
+  // are meaningful/real (built.handleIdx) each edge got on its most recent
+  // renderEdges() pass -- used only as scratch by the segment-drag/add-break
+  // editing below (beginSegmentDrag, insertBreakAt) to know an edge's
+  // current shape, and which parts of it are real stored corners versus
+  // structural connector geometry synthesized just for this render, without
+  // recomputing it from scratch on every pointerdown. Keyed by the edge
+  // object itself via a WeakMap rather than stored on the edge, so it's
+  // never part of what gets persisted, diffed for undo, or round-tripped
+  // through Export/Import.
+  var lastPtsByEdge = new WeakMap(); // edge -> {pts, handleIdx}
+
+  function ensureMarkers(){
+    svg.innerHTML = '';
+    var defs = document.createElementNS(SVG_NS,'defs');
+    EDGE_TYPES.forEach(function(k){
+      var m = document.createElementNS(SVG_NS,'marker');
+      m.setAttribute('id','arr-'+k);
+      m.setAttribute('viewBox','0 0 10 10');
+      m.setAttribute('refX','8.5'); m.setAttribute('refY','5');
+      m.setAttribute('markerWidth','6.5'); m.setAttribute('markerHeight','6.5');
+      m.setAttribute('orient','auto-start-reverse');
+      var p = document.createElementNS(SVG_NS,'path');
+      p.setAttribute('d','M0,0 L10,5 L0,10 z');
+      p.setAttribute('fill', COLORS[k]);
+      m.appendChild(p); defs.appendChild(m);
+    });
+    // One extra arrowhead, always white, used on whichever wire is currently
+    // selected (see SELECTED_COLOR below) so the arrow matches the
+    // highlighted line instead of staying tinted the connection's own type
+    // color.
+    var selMarker = document.createElementNS(SVG_NS,'marker');
+    selMarker.setAttribute('id','arr-selected');
+    selMarker.setAttribute('viewBox','0 0 10 10');
+    selMarker.setAttribute('refX','8.5'); selMarker.setAttribute('refY','5');
+    selMarker.setAttribute('markerWidth','6.5'); selMarker.setAttribute('markerHeight','6.5');
+    selMarker.setAttribute('orient','auto-start-reverse');
+    var sp = document.createElementNS(SVG_NS,'path');
+    sp.setAttribute('d','M0,0 L10,5 L0,10 z');
+    sp.setAttribute('fill', SELECTED_COLOR);
+    selMarker.appendChild(sp); defs.appendChild(selMarker);
+    svg.appendChild(defs);
+  }
+
+  // Which side of node "a" an edge leaves from, and which side of node "b" it enters,
+  // based on their relative position — same rule the old single-point router used.
+  function edgeSides(a, b){
+    var ac = {x:a.x+a.w/2, y:a.y+a.h/2}, bc = {x:b.x+b.w/2, y:b.y+b.h/2};
+    var dx = bc.x-ac.x, dy = bc.y-ac.y;
+    if(Math.abs(dx) >= Math.abs(dy)){
+      return { orientation:'h', aSide: dx>=0 ? 'right':'left', bSide: dx>=0 ? 'left':'right' };
+    }
+    return { orientation:'v', aSide: dy>=0 ? 'bottom':'top', bSide: dy>=0 ? 'top':'bottom' };
+  }
+
+  // A point along a given side of a node's box. When several edges share the same
+  // node+side, idx/count spread their anchor points evenly along it instead of
+  // stacking them all on the exact midpoint (the old fixed-point behavior).
+  function anchorPoint(node, side, idx, count){
+    var margin = 10;
+    if(side==='left' || side==='right'){
+      var spanV = node.h, usableV = Math.max(spanV - margin*2, 6);
+      var posV = count>1 ? margin + usableV*(idx/(count-1)) : spanV/2;
+      return { x: side==='left' ? node.x : node.x+node.w, y: node.y+posV };
+    }
+    var spanH = node.w, usableH = Math.max(spanH - margin*2, 6);
+    var posH = count>1 ? margin + usableH*(idx/(count-1)) : spanH/2;
+    return { x: node.x+posH, y: side==='top' ? node.y : node.y+node.h };
+  }
+
+  // The exact point for a manually-placed anchor: side + fraction-along-that-side
+  // (0..1), stored relative to the box so it stays put (in the same relative spot)
+  // if the box later moves or resizes.
+  function pointAtSideT(node, side, t){
+    t = clamp(t, 0, 1);
+    if(side==='left' || side==='right'){
+      return { x: side==='left' ? node.x : node.x+node.w, y: node.y + t*node.h };
+    }
+    return { x: node.x + t*node.w, y: side==='top' ? node.y : node.y+node.h };
+  }
+
+  // Given a raw world point near a box, which side of the box is it closest to,
+  // and how far along that side (0..1) -- used while dragging a connection's
+  // endpoint handle so it can be placed, or slid around the corners, anywhere on
+  // the box's perimeter rather than only at the automatic evenly-spaced slots.
+  function nearestPerimeterPoint(node, wx, wy){
+    var relX = wx - node.x, relY = wy - node.y;
+    var candidates = [
+      { side:'top',    t: clamp(relX/node.w, 0, 1), dist: Math.abs(relY) },
+      { side:'bottom', t: clamp(relX/node.w, 0, 1), dist: Math.abs(relY - node.h) },
+      { side:'left',   t: clamp(relY/node.h, 0, 1), dist: Math.abs(relX) },
+      { side:'right',  t: clamp(relY/node.h, 0, 1), dist: Math.abs(relX - node.w) }
+    ];
+    candidates.sort(function(x,y){ return x.dist-y.dist; });
+    return { side: candidates[0].side, t: candidates[0].t };
+  }
+
+  // Outward-facing unit normal for each side -- the direction a wire should be
+  // travelling as it leaves (or, reversed, arrives at) that side of a box.
+  var SIDE_NORMAL = { left:{x:-1,y:0}, right:{x:1,y:0}, top:{x:0,y:-1}, bottom:{x:0,y:1} };
+
+  // Builds an orthogonal path from pA (on side sideA of its box) to pB (on side
+  // sideB of its box) that always leaves/arrives at exactly 90 degrees to the box,
+  // regardless of where the two boxes sit relative to each other. It does this by
+  // stepping straight out from each box a short distance first (a "stub", along
+  // that side's own normal), then connecting the two stub points with a plain
+  // dominant-axis dogleg -- the 90-degree bend needed to point the wrong way
+  // relative to a box always happens further out, away from it, never at it.
+  // Is the given axis-aligned segment (x1,y1)-(x2,y2) clear of every rect in
+  // `rects`? Used to keep a wire's own bends from disappearing behind an
+  // unrelated box -- a rect is only a hit if the segment actually crosses its
+  // interior, not just touches an edge, so a wire may still run flush along a
+  // box's border.
+  function segClearOfRects(x1, y1, x2, y2, rects){
+    var EPS = 1;
+    for(var i=0;i<rects.length;i++){
+      var r = rects[i];
+      if(x1===x2){
+        var x = x1;
+        if(x > r.x+EPS && x < r.x+r.w-EPS){
+          var lo = Math.min(y1,y2), hi = Math.max(y1,y2);
+          if(hi > r.y+EPS && lo < r.y+r.h-EPS) return false;
+        }
+      } else {
+        var y = y1;
+        if(y > r.y+EPS && y < r.y+r.h-EPS){
+          var lo2 = Math.min(x1,x2), hi2 = Math.max(x1,x2);
+          if(hi2 > r.x+EPS && lo2 < r.x+r.w-EPS) return false;
+        }
+      }
+    }
+    return true;
+  }
+
+  function clearDogleg(stubA, stubB, bend1, bend2, obstacles){
+    return !obstacles.length ||
+      (segClearOfRects(stubA.x,stubA.y,bend1.x,bend1.y,obstacles) &&
+       segClearOfRects(bend1.x,bend1.y,bend2.x,bend2.y,obstacles) &&
+       segClearOfRects(bend2.x,bend2.y,stubB.x,stubB.y,obstacles));
+  }
+
+  // Picks where a same-axis dogleg's single transit line sits. The plain
+  // midpoint is tried first (matches prior behaviour exactly when nothing is
+  // in the way); if that transit -- or either connector segment either side
+  // of it -- would cross an unrelated box, other split points between the two
+  // stubs are tried. That alone can't help when some box sits directly between
+  // the two endpoints and spans the whole gap (no height/width in between is
+  // ever clear) -- so as a second resort, the dogleg is flipped to run its
+  // transit on the OTHER axis instead, routed just past one edge of whichever
+  // box is in the way, going around it rather than through the gap. If even
+  // that finds nothing clear, the plain midpoint is used anyway (better a
+  // box-crossing wire than a silently broken one).
+  var DOGLEG_FRACTIONS = [0.5, 0.25, 0.75, 0.1, 0.9, 0.35, 0.65];
+  var DETOUR_MARGIN = 14;
+  // If a picked transit coordinate falls strictly between a box's own anchor
+  // point and that side's stub point (the narrow 16px gap obstacle-avoidance
+  // has to work with), snap it out to exactly the stub's coordinate instead.
+  // That turns the final bend->stub leg into a zero-length no-op rather than
+  // a segment that has to overshoot past the stub and double back -- the
+  // "spike"/lost-tail look -- while keeping every segment axis-aligned.
+  function snapToStub(v, anchorCoord, stubCoord){
+    var lo = Math.min(anchorCoord, stubCoord), hi = Math.max(anchorCoord, stubCoord);
+    if(v > lo && v < hi) return stubCoord;
+    return v;
+  }
+  // Hard one-sided clamp used by waypoint segment-dragging (v62) to keep a
+  // drag from crossing back past a fixed boundary point at all, rather
+  // than only snapping it out of a narrow zone the way snapToStub does --
+  // see beginSegmentDrag's nearBoundary/farBoundary for why a full clamp
+  // is the right call there (a multi-point chain, unlike a single
+  // manualBend, can have a boundary that isn't literally the stub). `dir`
+  // is the sign of (stub - anchor) along the relevant axis: which way is
+  // "away from the box."
+  function clampAwayFromBox(v, boundaryCoord, dir){
+    return dir >= 0 ? Math.max(v, boundaryCoord) : Math.min(v, boundaryCoord);
+  }
+  function pickDogleg(stubA, stubB, axis, obstacles, pA, pB){
+    var lo = axis==='h' ? Math.min(stubA.x,stubB.x) : Math.min(stubA.y,stubB.y);
+    var hi = axis==='h' ? Math.max(stubA.x,stubB.x) : Math.max(stubA.y,stubB.y);
+    var stubACoord = axis==='h' ? stubA.x : stubA.y;
+    var stubBCoord = axis==='h' ? stubB.x : stubB.y;
+    var anchorACoord = pA ? (axis==='h' ? pA.x : pA.y) : stubACoord;
+    var anchorBCoord = pB ? (axis==='h' ? pB.x : pB.y) : stubBCoord;
+    var fallback = null;
+    for(var i=0;i<DOGLEG_FRACTIONS.length;i++){
+      var v = lo + (hi-lo)*DOGLEG_FRACTIONS[i];
+      var bend1, bend2;
+      if(axis==='h'){ bend1 = {x:v,y:stubA.y}; bend2 = {x:v,y:stubB.y}; }
+      else { bend1 = {x:stubA.x,y:v}; bend2 = {x:stubB.x,y:v}; }
+      if(!fallback) fallback = [bend1, bend2];
+      if(clearDogleg(stubA, stubB, bend1, bend2, obstacles)){
+        var snapped = snapToStub(snapToStub(v, anchorACoord, stubACoord), anchorBCoord, stubBCoord);
+        if(snapped !== v){
+          var sBend1, sBend2;
+          if(axis==='h'){ sBend1 = {x:snapped,y:stubA.y}; sBend2 = {x:snapped,y:stubB.y}; }
+          else { sBend1 = {x:stubA.x,y:snapped}; sBend2 = {x:stubB.x,y:snapped}; }
+          if(clearDogleg(stubA, stubB, sBend1, sBend2, obstacles)) return [sBend1, sBend2];
+        }
+        return [bend1, bend2];
+      }
+    }
+    if(obstacles.length){
+      var otherAxis = axis==='h' ? 'v' : 'h';
+      for(var j=0;j<obstacles.length;j++){
+        var r = obstacles[j];
+        var edges2 = otherAxis==='h' ? [r.x-DETOUR_MARGIN, r.x+r.w+DETOUR_MARGIN]
+                                      : [r.y-DETOUR_MARGIN, r.y+r.h+DETOUR_MARGIN];
+        for(var k=0;k<edges2.length;k++){
+          var dv = edges2[k];
+          var db1, db2;
+          if(otherAxis==='h'){ db1 = {x:dv,y:stubA.y}; db2 = {x:dv,y:stubB.y}; }
+          else { db1 = {x:stubA.x,y:dv}; db2 = {x:stubB.x,y:dv}; }
+          if(clearDogleg(stubA, stubB, db1, db2, obstacles)) return [db1, db2];
+        }
+      }
+    }
+    return fallback;
+  }
+
+  // Builds an orthogonal path from pA (on side sideA of its box) to pB (on side
+  // sideB of its box) that always leaves/arrives at exactly 90 degrees to the box,
+  // regardless of where the two boxes sit relative to each other. It does this by
+  // stepping straight out from each box a short distance first (a "stub", along
+  // that side's own normal), then connecting the two stub points with a
+  // dominant-axis dogleg -- the 90-degree bend needed to point the wrong way
+  // relative to a box always happens further out, away from it, never at it.
+  // `obstacles` (optional) is a list of {x,y,w,h} rects -- every other box on
+  // the canvas -- so the dogleg's transit line can be nudged to avoid ducking
+  // behind one of them and vanishing.
+  function buildEdgePath(pA, pB, sideA, sideB, obstacles, edge){
+    var STUB = 16;
+    // Which axis each stub is travelling along is decided by the SIDE itself
+    // (left/right => horizontal, top/bottom => vertical), never by comparing
+    // raw coordinates -- that raw comparison can disagree with the side that
+    // was actually chosen (e.g. once fan-out spacing shifts an anchor away
+    // from the box's center), routing a segment through/behind a box.
+    var axisA = (sideA==='left'||sideA==='right') ? 'h' : 'v';
+    var axisB = (sideB==='left'||sideB==='right') ? 'h' : 'v';
+    var nA = SIDE_NORMAL[sideA], nB = SIDE_NORMAL[sideB];
+    // When the two anchor points sit closer together (along this stub axis)
+    // than both fixed 16px stubs combined, the full-length stub overshoots
+    // past the other end entirely -- the path has to double back through
+    // itself to get back to where it needs to land, which is exactly the
+    // "lost tail" look, just from adjacent/close boxes rather than a bad
+    // transit height. Shrinking each stub evenly whenever that's the case
+    // keeps the normal (far-apart) case at the full 16px and only softens
+    // the standoff for boxes close enough that 16px genuinely doesn't fit.
+    var rawGap = axisA==='h' ? Math.abs(pB.x-pA.x) : Math.abs(pB.y-pA.y);
+    var stubLen = Math.min(STUB, Math.max(2, rawGap/2 - 1));
+    var stubA = { x: pA.x + nA.x*stubLen, y: pA.y + nA.y*stubLen };
+    var stubB = { x: pB.x + nB.x*stubLen, y: pB.y + nB.y*stubLen };
+    obstacles = obstacles || [];
+    var pts, handleIdx;
+    // `edge.waypoints` (the general "drag any segment, add breaks anywhere"
+    // system) always wins when present and non-empty; `edge.manualBend`
+    // (the older single-point override, still read for any wire that hasn't
+    // been touched under the new system yet) is the fallback; fully
+    // automatic routing is what's left once neither is set. See the
+    // `waypoints` branch below for how the two coexist without a migration
+    // pass -- a wire upgrades itself the first time it's dragged or
+    // double-clicked (see beginSegmentDrag/insertBreakAt/handle drag in
+    // renderEdges), never before.
+    var waypoints = edge && edge.waypoints && edge.waypoints.length ? edge.waypoints : null;
+    var manualBend = (!waypoints && edge) ? edge.manualBend : null;
+    if(waypoints){
+      // General case: an ordered chain of user-placed points the wire is
+      // pinned to pass through between its two stubs, any number of them.
+      // Every point is free-form 2D -- NOT required to already share a
+      // coordinate with its neighbour -- so a right-angle connector corner
+      // is synthesized wherever two consecutive points (or a point and its
+      // adjacent stub) don't already line up, using the same
+      // step-out-then-turn technique the old single mixed-axis manualBend
+      // used at the two ends (continue the stub's own axis first, then turn
+      // to meet the point) and a simple horizontal-first default for a gap
+      // between two interior points. This is what keeps the path always
+      // axis-aligned -- never diagonal -- no matter how it's been dragged,
+      // including after a box move shifts stubA/stubB out from under
+      // points that used to line up with them; a middle segment between two
+      // stored points never depends on box position at all, so once it's
+      // aligned it stays aligned forever. Like every manual override in
+      // this app, this deliberately bypasses obstacle avoidance -- the user
+      // placed these points on purpose and can see what's under them.
+      // handleIdx tracks, as indices into the corners portion of `pts`
+      // (i.e. into pts.slice(2,-2)), which of those corner points are the
+      // user's own literal waypoints -- as opposed to a connector corner
+      // synthesized just now to bridge a gap -- since only the literal ones
+      // get a draggable/removable handle. A synthesized corner is still
+      // fully editable, just via a segment-drag rather than its own handle:
+      // grabbing the line through it bakes it into a real point.
+      pts = [pA, stubA];
+      handleIdx = [];
+      var first = waypoints[0];
+      if(stubA.x!==first.x && stubA.y!==first.y){
+        pts.push(axisA==='h' ? {x:first.x, y:stubA.y} : {x:stubA.x, y:first.y});
+      }
+      waypoints.forEach(function(wp, idx){
+        pts.push(wp);
+        handleIdx.push(pts.length-1-2);
+        if(idx < waypoints.length-1){
+          var nxt = waypoints[idx+1];
+          if(wp.x!==nxt.x && wp.y!==nxt.y) pts.push({x:nxt.x, y:wp.y});
+        }
+      });
+      var last = waypoints[waypoints.length-1];
+      if(stubB.x!==last.x && stubB.y!==last.y){
+        pts.push(axisB==='h' ? {x:last.x, y:stubB.y} : {x:stubB.x, y:last.y});
+      }
+      pts.push(stubB, pB);
+    } else if(axisA===axisB){
+      // Same axis (always true for automatically-routed edges, since
+      // edgeSides() pairs sides from the same axis by construction): a
+      // single dogleg, steered clear of any box in the way when possible.
+      // stubA/stubB are always included as explicit waypoints -- for
+      // pickDogleg's plain fraction-search branch they sit exactly on the
+      // straight line the path already travels (so visiting them is a
+      // free no-op), but for its detour (axis-flip) fallback branch the
+      // returned bend points are only guaranteed colinear with stubA/stubB,
+      // NOT with pA/pB directly -- skipping the stubs there would draw a
+      // genuine diagonal. The original "overshoot and double back" spike
+      // this used to guard against (when the picked transit coordinate
+      // lands between a box's own anchor and its stub) is instead fixed at
+      // the source, inside pickDogleg, by snapping that coordinate out to
+      // the stub -- so the bend->stub leg is a zero-length no-op rather
+      // than a backtrack, with every segment still axis-aligned.
+      //
+      // manualBend (legacy, optional) is a user-dragged override for
+      // exactly this transit position, kept only for wires saved before the
+      // waypoints system existed -- see above.
+      var bends;
+      if(manualBend){
+        var v = axisA==='h' ? manualBend.x : manualBend.y;
+        var stubACoord = axisA==='h' ? stubA.x : stubA.y;
+        var stubBCoord = axisA==='h' ? stubB.x : stubB.y;
+        var anchorACoord = axisA==='h' ? pA.x : pA.y;
+        var anchorBCoord = axisA==='h' ? pB.x : pB.y;
+        v = snapToStub(snapToStub(v, anchorACoord, stubACoord), anchorBCoord, stubBCoord);
+        bends = axisA==='h' ? [{x:v,y:stubA.y}, {x:v,y:stubB.y}]
+                             : [{x:stubA.x,y:v}, {x:stubB.x,y:v}];
+      } else {
+        bends = pickDogleg(stubA, stubB, axisA, obstacles, pA, pB);
+      }
+      pts = [pA, stubA, bends[0], bends[1], stubB, pB];
+      handleIdx = [0, 1]; // both ends of the transit segment are meaningful, draggable independently
+    } else if(manualBend){
+      // Mixed axis WITH a legacy manualBend (see above -- a pre-waypoints
+      // wire). A rigid single-corner join (the automatic case just below)
+      // only ever has two possible positions -- with two different axes to
+      // satisfy, both of a corner's coordinates end up fully determined,
+      // there's no continuous position to drag it to. So a free-form bend
+      // point here instead routes through the exact 2D point via two
+      // L-turns: step out from stubA along its own axis until level with
+      // manualBend, turn to meet it exactly, then do the mirror image out
+      // of manualBend into stubB.
+      var midA = axisA==='h' ? {x:manualBend.x, y:stubA.y} : {x:stubA.x, y:manualBend.y};
+      var midB = axisB==='h' ? {x:manualBend.x, y:stubB.y} : {x:stubB.x, y:manualBend.y};
+      pts = [pA, stubA, midA, manualBend, midB, stubB, pB];
+      handleIdx = [1]; // midA/midB (indices 0,2) are structural connectors, not meaningful on their own
+    } else {
+      // Mixed axis, fully automatic -- only reachable when a manually-dragged
+      // anchor puts one end on a "corner" relationship to the other. A single
+      // corner joins the two stubs, and there are always two ways to place it
+      // (bend toward A's own axis first, or toward B's) -- try both and use
+      // whichever is actually clear of every box, since with a manually
+      // placed anchor the "obvious" corner routinely cuts straight through
+      // one of the two boxes the wire is connecting (most often the very
+      // box it's arriving at).
+      var cornerVFirst = {x:stubA.x, y:stubB.y};
+      var cornerHFirst = {x:stubB.x, y:stubA.y};
+      var corner = axisA==='h' ? cornerHFirst : cornerVFirst;
+      var altCorner = axisA==='h' ? cornerVFirst : cornerHFirst;
+      if(!clearDogleg(stubA, stubB, corner, corner, obstacles) &&
+         clearDogleg(stubA, stubB, altCorner, altCorner, obstacles)){
+        corner = altCorner;
+      }
+      pts = [pA, stubA, corner, stubB, pB];
+      handleIdx = [0];
+    }
+    var d = 'M'+pts.map(function(p){ return p.x+','+p.y; }).join(' L');
+    return { d:d, pts:pts, handleIdx:handleIdx, axisA: axisA };
+  }
+
+  // ---- segment-drag / add-a-break editing (generalizes the old single
+  // manualBend handle to any number of hand-placed points) ----
+  //
+  // The interaction model: every interior point of a wire's CURRENT rendered
+  // path (whatever produced it -- fully automatic, a legacy manualBend, or
+  // an already-edited waypoints chain) gets a small draggable handle, and
+  // the stretch of line between any two consecutive points is itself
+  // grabbable and can be dragged perpendicular to its own direction. The
+  // first time either happens on a given wire, its current shape is "baked"
+  // into edge.waypoints as literal points (dropping any legacy manualBend),
+  // so the edit has real stored data to act on -- see beginSegmentDrag and
+  // insertBreakAt below. Two of a wire's segments are never editable this
+  // way: the short stub right at each end that steps straight out from its
+  // box, perpendicular to that box's side -- letting those tilt would mean
+  // the wire no longer leaves the box at a right angle.
+
+  // Standard point-to-segment distance -- used to find which stretch of a
+  // wire the pointer is closest to, for both segment-dragging and
+  // double-click-to-insert. Works the same regardless of a segment's own
+  // orientation, even though every segment here happens to be axis-aligned.
+  function distToSegment(px, py, ax, ay, bx, by){
+    var dx = bx-ax, dy = by-ay;
+    var len2 = dx*dx + dy*dy;
+    var t = len2 ? clamp(((px-ax)*dx + (py-ay)*dy) / len2, 0, 1) : 0;
+    var cx = ax + dx*t, cy = ay + dy*t;
+    return Math.hypot(px-cx, py-cy);
+  }
+
+  // The "transit" points of a rendered path -- stubA through stubB
+  // inclusive, i.e. pts with the two box-attachment points (pA/pB)
+  // stripped off the ends. This is the portion a user is ever allowed to
+  // reshape.
+  function edgeTransitPoints(pts){ return pts.slice(1, pts.length-1); }
+
+  // Index k of the transit segment (T[k]-T[k+1]) nearest to a world point,
+  // or -1 if T has fewer than two points (shouldn't happen in practice).
+  function nearestSegmentIndex(T, wx, wy){
+    var best = -1, bestDist = Infinity;
+    for(var k=0;k<T.length-1;k++){
+      var d = distToSegment(wx, wy, T[k].x, T[k].y, T[k+1].x, T[k+1].y);
+      if(d < bestDist){ bestDist = d; best = k; }
+    }
+    return best;
+  }
+
+  // Reads an edge's cached last-rendered shape (see lastPtsByEdge) and
+  // splits its interior into the REAL, meaningful points -- the ones
+  // built.handleIdx already marks as worth a handle, whether that's a
+  // previously-stored waypoint or the one draggable point a fully-automatic
+  // or legacy-manualBend wire already has -- versus everything else in T
+  // (the two stubs, and any connector elbow the renderer synthesized on the
+  // fly purely to keep two real points, or a real point and a stub,
+  // axis-aligned). Both beginSegmentDrag and insertBreakAt need exactly
+  // this split: baking must only ever freeze the real points into
+  // edge.waypoints, never the synthesized filler alongside them -- freezing
+  // the filler too is what used to make a single drag or double-click
+  // silently multiply into several stored corners, each then getting its
+  // own handle on the very next render (the same class of bug the v60 fix
+  // addressed for just the two stub-adjacent cases; this generalizes it to
+  // every segment, and to the corner-handle drag as well).
+  function edgeRealGeom(edge){
+    var cache = lastPtsByEdge.get(edge);
+    if(!cache) return null;
+    var T = edgeTransitPoints(cache.pts);
+    var cornersFull = T.slice(1, T.length-1); // interior points: real + structural, mixed
+    var handleIdx = cache.handleIdx || [];
+    var realCorners = handleIdx.map(function(i){ return {x:cornersFull[i].x, y:cornersFull[i].y}; });
+    // Where a new point inserted right after T[tIdx] belongs among
+    // realCorners: count how many real corners sit at or before that spot.
+    function insertPosition(tIdx){
+      var pos = 0;
+      for(var n=0;n<handleIdx.length;n++){ if(handleIdx[n]+1 <= tIdx) pos = n+1; else break; }
+      return pos;
+    }
+    // Is T[tIdx] itself already a real corner? -1 if it's a stub or filler.
+    function realIndexAt(tIdx){
+      if(tIdx<=0 || tIdx>=T.length-1) return -1; // either stub, never real
+      return handleIdx.indexOf(tIdx-1);
+    }
+    return { T:T, handleIdx:handleIdx, realCorners:realCorners, insertPosition:insertPosition, realIndexAt:realIndexAt };
+  }
+
+  // Projects (wx,wy) onto the axis-aligned segment P-Q, clamped to stay
+  // within it: the "shared" (constant) axis carries P/Q's own value
+  // unchanged, the "free" axis takes the clamped click position. This is
+  // the one new point either beginSegmentDrag or insertBreakAt ever
+  // creates.
+  function projectOntoSegment(P, Q, wx, wy){
+    var shared = (P.x===Q.x) ? 'x' : 'y';
+    var freeAxis = shared==='x' ? 'y' : 'x';
+    var lo = Math.min(P[freeAxis], Q[freeAxis]), hi = Math.max(P[freeAxis], Q[freeAxis]);
+    var pt = {};
+    pt[shared] = P[shared];
+    pt[freeAxis] = clamp(freeAxis==='x' ? wx : wy, lo, hi);
+    return pt;
+  }
+
+  // Starts a segment drag: finds the transit segment nearest (wx,wy). If
+  // BOTH its ends are already real, stored points, bakes just the real
+  // points into edge.waypoints and hands back both their indices, so
+  // dragging slides that whole segment perpendicular to itself -- the
+  // classic "grab any straight stretch and pull it" gesture. Otherwise --
+  // either end is a stub, or synthesized filler bridging two real points --
+  // inserts exactly ONE new real point on that segment's own line (same
+  // projection insertBreakAt uses for a double-click) and hands back that
+  // one index twice, so only the new point moves; the stub or filler it
+  // touches is never itself baked in. Returns {edge, i0, i1, axis} (axis is
+  // 'x' or 'y' -- whichever coordinate the segment shares, and so whichever
+  // one dragging it changes), or null if this edge has no rendered
+  // geometry to go on yet.
+  function beginSegmentDrag(edge, wx, wy){
+    var geom = edgeRealGeom(edge);
+    if(!geom) return null;
+    var T = geom.T;
+    var k = nearestSegmentIndex(T, wx, wy);
+    if(k<0) return null;
+    var axis = (T[k].x===T[k+1].x) ? 'x' : 'y';
+    var realA = geom.realIndexAt(k), realB = geom.realIndexAt(k+1);
+    var realCorners = geom.realCorners, i0, i1;
+    // nearBoundary/farBoundary: a fixed point this drag can be clamped
+    // against so it can't backtrack past it (consumed where these are
+    // returned to, below) -- but ONLY set when that candidate point is
+    // itself genuinely AT the stub's own coordinate on this axis, i.e.
+    // T[0][axis]/T[T.length-1][axis]. A candidate that doesn't match is
+    // just some other, unrelated point elsewhere on the wire (an interior
+    // corner between two of the user's own placed points, say), and
+    // clamping against THAT would block a perfectly ordinary drag rather
+    // than a genuine stub-overshoot -- so it's left null (no clamp) in
+    // that case. When only one end of this segment is real (the "insert a
+    // new point" branch below), T[k]/T[k+1] never move in this drag, so
+    // they're the natural candidates; when both ends are real and slide
+    // together (the "grab and pull" case), T[k]/T[k+1] move too, so the
+    // candidate is one hop further out, T[k-1]/T[k+2] -- which correctly
+    // still resolves to the stub itself when an earlier real point
+    // already sits flush against it from a previous edit (T[k-1] IS the
+    // stub's own coordinate in that case, even though k isn't literally 0).
+    var nearCandidate, farCandidate;
+    if(realA>=0 && realB>=0){
+      i0 = realA; i1 = realB;
+      nearCandidate = k>0 ? T[k-1] : null;
+      farCandidate = (k+2<=T.length-1) ? T[k+2] : null;
+    } else {
+      var newPt = projectOntoSegment(T[k], T[k+1], wx, wy);
+      var at = geom.insertPosition(k);
+      realCorners = realCorners.slice();
+      realCorners.splice(at, 0, newPt);
+      i0 = at; i1 = at;
+      nearCandidate = T[k];
+      farCandidate = T[k+1];
+    }
+    var nearBoundary = (nearCandidate && nearCandidate[axis]===T[0][axis]) ? nearCandidate : null;
+    var farBoundary = (farCandidate && farCandidate[axis]===T[T.length-1][axis]) ? farCandidate : null;
+    edge.waypoints = realCorners;
+    delete edge.manualBend;
+    return { edge:edge, i0:i0, i1:i1, axis:axis, nearBoundary:nearBoundary, farBoundary:farBoundary };
+  }
+
+  // Double-click-to-add-a-break: finds the nearest transit segment and
+  // splices ONE new point -- projected onto that segment's own line, so
+  // nothing visibly moves yet -- into the real waypoints at the right spot
+  // among them (same real/filler split as beginSegmentDrag, so any
+  // synthesized elbow already on that segment is never itself baked in) --
+  // a fresh joint the user can then drag, via the ordinary segment-drag or
+  // corner-drag paths, to actually shape a break there.
+  function insertBreakAt(edge, wx, wy){
+    var geom = edgeRealGeom(edge);
+    if(!geom) return;
+    var T = geom.T;
+    var k = nearestSegmentIndex(T, wx, wy);
+    if(k<0) return;
+    var newPt = projectOntoSegment(T[k], T[k+1], wx, wy);
+    var at = geom.insertPosition(k);
+    var realCorners = geom.realCorners.slice();
+    realCorners.splice(at, 0, newPt);
+    edge.waypoints = realCorners;
+    delete edge.manualBend;
+    selectedEdge = edge;
+    renderEdges();
+    saveState();
+  }
+
+  // Removes `edge` from the current tab entirely -- the on-canvas
+  // equivalent of the Connections panel's own per-row delete button
+  // (`delBtn` in renderConnPanel), which has never used an arm-then-confirm
+  // step. This follows that same no-confirm precedent rather than the
+  // two-click pattern used for boxes/text notes/tabs/notes, since it's the
+  // exact same underlying action (splice one edge out of state().edges)
+  // with the same undo-based safety net already covering it either way.
+  // Called from both the inline on-canvas delete button (see edge-del-btn
+  // in renderEdges) and the Delete/Backspace keyboard shortcut below.
+  function deleteEdgeInline(edge){
+    state().edges = state().edges.filter(function(e){ return e!==edge; });
+    if(selectedEdge===edge) selectedEdge = null;
+    renderEdges(); renderConnPanel(); renderPortsPanel(); saveState();
+  }
+
+  function renderEdges(){
+    var b = canvasBounds();
+    svg.setAttribute('width', b.w); svg.setAttribute('height', b.h);
+    handlesSvg.setAttribute('width', b.w); handlesSvg.setAttribute('height', b.h);
+    handlesSvg.innerHTML = '';
+    stageEl.style.width = b.w+'px'; stageEl.style.height = b.h+'px';
+    ensureMarkers();
+
+    var edges = state().edges;
+    if(selectedEdge && edges.indexOf(selectedEdge) === -1) selectedEdge = null;
+    var sides = new Array(edges.length);
+    var groups = {};
+    edges.forEach(function(edge, i){
+      var a = nodeById(edge.from), bn = nodeById(edge.to);
+      if(!a || !bn) return;
+      var s = edgeSides(a, bn);
+      sides[i] = s;
+      // A manually-placed end sits at its own fixed spot, not in the auto-spaced
+      // rotation -- leave it out of the grouping so the remaining automatic ends
+      // on that side don't reserve a slot for it.
+      if(!edge.fromAnchor){
+        var keyA = edge.from+'|'+s.aSide;
+        (groups[keyA] = groups[keyA] || []).push(i+'_a');
+      }
+      if(!edge.toAnchor){
+        var keyB = edge.to+'|'+s.bSide;
+        (groups[keyB] = groups[keyB] || []).push(i+'_b');
+      }
+    });
+    var slot = {};
+    Object.keys(groups).forEach(function(key){
+      var list = groups[key];
+      list.forEach(function(tag, idx){ slot[tag] = { idx:idx, count:list.length }; });
+    });
+
+    edges.forEach(function(edge, i){
+      var s = sides[i];
+      if(!s) return;
+      var a = nodeById(edge.from), bnode = nodeById(edge.to);
+      var sideA = edge.fromAnchor ? edge.fromAnchor.side : s.aSide;
+      var sideB = edge.toAnchor ? edge.toAnchor.side : s.bSide;
+      // Same h/v derivation buildEdgePath uses internally -- needed out
+      // here too so the drag handlers below can tell which coordinate of
+      // the waypoint nearest each stub is the one that must stay clear of
+      // that stub's own buffer zone (see the segment-drag and
+      // corner-handle-drag stub-clamp comments further down).
+      var axisA = (sideA==='left'||sideA==='right') ? 'h' : 'v';
+      var axisB = (sideB==='left'||sideB==='right') ? 'h' : 'v';
+      var pA = edge.fromAnchor ? pointAtSideT(a, sideA, edge.fromAnchor.t)
+                                : anchorPoint(a, sideA, slot[i+'_a'].idx, slot[i+'_a'].count);
+      var pB = edge.toAnchor ? pointAtSideT(bnode, sideB, edge.toAnchor.t)
+                              : anchorPoint(bnode, sideB, slot[i+'_b'].idx, slot[i+'_b'].count);
+      // Every box on the canvas is a potential obstacle this wire's transit
+      // line should dodge -- including its OWN two endpoint boxes. Its two
+      // stubs are exempt by construction (they step straight out along the
+      // box's own outward normal from a point on its border, so they can
+      // never re-enter it), but the bends further out are not exempt: a
+      // manually-dragged anchor can put the natural transit line on a path
+      // that loops back through its own source or destination box, hiding a
+      // segment behind it exactly like an unrelated obstacle would.
+      var obstacles = state().nodes.filter(function(n){
+        return typeof n.w === 'number';
+      }).map(function(n){ return { x:n.x, y:n.y, w:n.w, h:n.h }; });
+      var built = buildEdgePath(pA, pB, sideA, sideB, obstacles, edge);
+      lastPtsByEdge.set(edge, { pts: built.pts, handleIdx: built.handleIdx });
+      // built.pts always starts [pA, stubA, ...] and ends [..., stubB, pB]
+      // regardless of which buildEdgePath branch produced it -- pulled out
+      // here so both the segment-drag and corner-handle-drag handlers below
+      // can clamp a waypoint drag against the right stub without
+      // recomputing it themselves.
+      var stubA = built.pts[1], stubB = built.pts[built.pts.length-2];
+      // Which direction, on each stub's own axis, counts as "away from the
+      // box" -- stubA/stubB are always offset from pA/pB along their own
+      // normal, so this sign is well-defined and never zero. Used by the
+      // stub-buffer clamps below (clampAwayFromBox).
+      var signA = Math.sign((axisA==='h'?stubA.x:stubA.y) - (axisA==='h'?pA.x:pA.y));
+      var signB = Math.sign((axisB==='h'?stubB.x:stubB.y) - (axisB==='h'?pB.x:pB.y));
+      var isSelected = (edge === selectedEdge);
+
+      var path = document.createElementNS(SVG_NS,'path');
+      path.setAttribute('d', built.d);
+      path.setAttribute('fill','none');
+      path.setAttribute('stroke', isSelected ? SELECTED_COLOR : (COLORS[edge.type] || COLORS.sig));
+      var isDashed = !!DASHED_TYPES[edge.type];
+      // Selection is conveyed by color alone (white, via SELECTED_COLOR/arr-selected)
+      // -- stroke-width no longer bumps up when selected, since the arrowhead marker's
+      // own size scales with the path's stroke-width (SVG's default markerUnits is
+      // "strokeWidth"), so a thicker selected stroke was silently blowing up the
+      // arrowhead too. Keeping width constant keeps both the line and its arrow at
+      // their normal size while still reading clearly as selected.
+      path.setAttribute('stroke-width', isDashed ? 1.5 : 2);
+      if(isDashed) path.setAttribute('stroke-dasharray','5,4');
+      var markerId = isSelected ? 'arr-selected' : 'arr-'+edge.type;
+      path.setAttribute('marker-end','url(#'+markerId+')');
+      if(edge.bidir) path.setAttribute('marker-start','url(#'+markerId+')');
+      svg.appendChild(path);
+      // Connections never draw their own text on the canvas — colour/dash
+      // (and the ports panel) carry the meaning. Use "+ Add Text" for any
+      // caption that needs to sit near a line.
+
+      // A much fatter, invisible twin of the same path sits on top purely to
+      // make the wire itself clickable -- the visible stroke is only 1.5-2px,
+      // far too thin a target to reliably hit, especially where several
+      // wires run close together. Clicking it selects this connection, which
+      // is what keeps its handles visible without needing pixel-perfect
+      // hover (see `selectedEdge` above).
+      var hitPath = document.createElementNS(SVG_NS,'path');
+      hitPath.setAttribute('d', built.d);
+      hitPath.setAttribute('fill','none');
+      hitPath.setAttribute('stroke','transparent');
+      hitPath.setAttribute('stroke-width','14');
+      hitPath.setAttribute('class','edge-hit');
+      hitPath.style.pointerEvents = 'stroke';
+      hitPath.style.cursor = 'pointer';
+      var hitTitle = document.createElementNS(SVG_NS,'title');
+      hitTitle.textContent = 'Click to select this connection';
+      hitPath.appendChild(hitTitle);
+      hitPath.addEventListener('pointerdown', function(ev){
+        ev.stopPropagation();
+        // Manually detect "this is the second click of a double-click"
+        // instead of listening for the native 'dblclick' event -- see the
+        // comment on `lastWireClick`'s declaration for why that event can't
+        // be relied on here. Same edge, within the usual double-click time
+        // and position window, counts; anything else starts a fresh count.
+        var now = Date.now();
+        var isDouble = lastWireClick && lastWireClick.edge === edge &&
+          (now - lastWireClick.t) < 400 &&
+          Math.hypot(ev.clientX - lastWireClick.x, ev.clientY - lastWireClick.y) < 10;
+        if(isDouble){
+          lastWireClick = null; // consumed -- a 3rd rapid click starts fresh, not a "triple"
+          // Double-clicking anywhere along the wire's own line adds a new,
+          // draggable break point exactly there -- the fast, precise way to
+          // add a break "wherever you want" without first finding a handle
+          // to grab. It starts out sitting right on the wire's existing
+          // line (nothing visibly moves), ready to be dragged into an
+          // actual jog via the ordinary handle/segment drag below.
+          var rect0 = stageWrap.getBoundingClientRect();
+          var wx0 = (ev.clientX-rect0.left-view.x)/view.scale;
+          var wy0 = (ev.clientY-rect0.top-view.y)/view.scale;
+          insertBreakAt(edge, wx0, wy0);
+        } else {
+          lastWireClick = { edge: edge, t: now, x: ev.clientX, y: ev.clientY };
+          selectedEdge = edge;
+          renderEdges();
+
+          // A plain click (no movement before release) just selects, as
+          // above. If the pointer actually moves first, this becomes a drag
+          // on the nearest straight stretch of the wire itself -- grab ANY
+          // segment, even one with no handle on it yet (a fully-automatic
+          // or not-yet-touched wire), and slide it perpendicular to its own
+          // direction; the segments joining it to the rest of the wire
+          // stretch or shrink to keep everything axis-aligned. Same
+          // click-vs-drag distance gate used elsewhere in this app (v48
+          // selection, v53 marquee).
+          var downX = ev.clientX, downY = ev.clientY;
+          var dragging = false, segCtx = null;
+          function move(mv){
+            var rect = stageWrap.getBoundingClientRect();
+            var wx = (mv.clientX-rect.left-view.x)/view.scale;
+            var wy = (mv.clientY-rect.top-view.y)/view.scale;
+            if(!dragging){
+              if(Math.hypot(mv.clientX-downX, mv.clientY-downY) < 4) return;
+              dragging = true;
+              segCtx = beginSegmentDrag(edge, wx, wy);
+              if(!segCtx){ endDrag(); return; }
+            }
+            var val = segCtx.axis==='x' ? wx : wy;
+            // A free-form waypoint has no built-in guard against
+            // backtracking past a fixed point behind it -- unlike
+            // automatic routing (pickDogleg) and the legacy manualBend
+            // override, both of which snap a picked coordinate out of the
+            // narrow buffer zone next to a stub rather than let it cross
+            // past (see snapToStub). beginSegmentDrag works out, per drag,
+            // whether this segment is genuinely stub-adjacent
+            // (nearBoundary/farBoundary, non-null only then -- see its own
+            // comment) and hands back a fixed point to clamp against on
+            // each side; apply it here whenever this drag is actually
+            // moving along that boundary's own axis. Left unclamped
+            // otherwise -- a segment in the middle of a longer,
+            // deliberately-shaped wire is free to cross its neighbours as
+            // it always could.
+            if(segCtx.nearBoundary && segCtx.axis===(axisA==='h'?'x':'y')){
+              val = clampAwayFromBox(val, segCtx.nearBoundary[segCtx.axis], signA);
+            }
+            if(segCtx.farBoundary && segCtx.axis===(axisB==='h'?'x':'y')){
+              val = clampAwayFromBox(val, segCtx.farBoundary[segCtx.axis], signB);
+            }
+            segCtx.edge.waypoints[segCtx.i0][segCtx.axis] = val;
+            segCtx.edge.waypoints[segCtx.i1][segCtx.axis] = val;
+            renderEdges();
+          }
+          function endDrag(){
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+          }
+          function up(){
+            endDrag();
+            if(dragging) saveState();
+          }
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', up);
+        }
+      });
+      svg.appendChild(hitPath);
+
+      // Drag handles live in their own SVG layer stacked ON TOP of the node/text
+      // layers (edgesSvg itself sits BEHIND them, so lines tuck cleanly under a
+      // box's edge) -- otherwise a handle sitting flush on a box's border would be
+      // covered by that box's own element and impossible to grab.
+      [ {pt:pA, node:a, which:'fromAnchor'}, {pt:pB, node:bnode, which:'toAnchor'} ].forEach(function(end){
+        var handle = document.createElementNS(SVG_NS,'circle');
+        handle.setAttribute('class','edge-handle');
+        handle.setAttribute('cx', end.pt.x); handle.setAttribute('cy', end.pt.y);
+        handle.setAttribute('r', '5.5');
+        handle.setAttribute('fill', isSelected ? SELECTED_COLOR : (COLORS[edge.type] || COLORS.sig));
+        handle.setAttribute('stroke', HANDLE_OUTLINE);
+        handle.setAttribute('stroke-width', '1.25');
+        if(isSelected) handle.style.opacity = '1';
+        var handleTitle = document.createElementNS(SVG_NS,'title');
+        handleTitle.textContent = 'Drag to move where this connection attaches';
+        handle.appendChild(handleTitle);
+        // Whichever side this end is on *before* the drag starts -- if
+        // dragging lands it on a differently-oriented side (top/bottom vs
+        // left/right), any existing edge.manualBend was tuned for the old
+        // axis relationship and is meaningless (at best) or actively wrong
+        // (at worst -- see below) under the new one, so it gets cleared the
+        // moment the drag crosses that line rather than silently surviving
+        // to produce a broken path later.
+        var sideBeforeDrag = end.which==='fromAnchor' ? sideA : sideB;
+        var axisBeforeDrag = (sideBeforeDrag==='left'||sideBeforeDrag==='right') ? 'h' : 'v';
+        handle.addEventListener('pointerdown', function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          function move(mv){
+            var rect = stageWrap.getBoundingClientRect();
+            var wx = (mv.clientX-rect.left-view.x)/view.scale;
+            var wy = (mv.clientY-rect.top-view.y)/view.scale;
+            var newAnchor = nearestPerimeterPoint(end.node, wx, wy);
+            var newAxis = (newAnchor.side==='left'||newAnchor.side==='right') ? 'h' : 'v';
+            // A manual bend is only ever computed for THIS end's current
+            // side -- dragging this end across to a side on the other axis
+            // (e.g. top -> right) invalidates it outright: reused verbatim,
+            // it produced a genuine diagonal segment and a path that cut
+            // straight through this edge's own destination box instead of
+            // detouring around it (confirmed against a real layout). Simplest
+            // safe fix: once this drag crosses that line, drop the stale
+            // bend and let the router re-derive one automatically; the user
+            // can always re-drag a fresh bend point afterward.
+            if(edge.manualBend && newAxis !== axisBeforeDrag) delete edge.manualBend;
+            edge[end.which] = newAnchor;
+            renderEdges();
+          }
+          function up(){
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            saveState();
+          }
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', up);
+        });
+        handlesSvg.appendChild(handle);
+      });
+
+      // A square handle at every MEANINGFUL interior corner of the wire's
+      // current path -- whatever produced it, fully automatic, a legacy
+      // single manualBend, or an already-edited waypoints chain -- so a
+      // corner can be grabbed and moved freely in 2D, or removed outright.
+      // `built.handleIdx` (indices into `corners`) leaves out corners that
+      // are pure connector geometry rather than a real user-facing point
+      // (the two L-turn corners flanking a legacy manualBend, or a
+      // synthesized join the waypoints system inserted on the fly) -- those
+      // still exist and are still fully editable, just via a segment-drag
+      // through them rather than a dedicated handle sitting on top. Dragging
+      // or double-clicking any shown handle bakes the wire's present shape
+      // into edge.waypoints first (see beginSegmentDrag's doc comment) if it
+      // wasn't already stored that way, so there's always something real to
+      // act on -- but the bake must only capture the REAL points named by
+      // handleIdx, never the full `corners` array: that array mixes real
+      // points with synthesized connector elbows, and freezing the elbows
+      // too turns each of them into its own literal, handle-bearing
+      // waypoint on the very next render -- a new square appearing right
+      // next to the one just dragged, every single time.
+      var corners = built.pts.slice(2, built.pts.length-2);
+      built.handleIdx.forEach(function(j, realIndex){
+        var cpt = corners[j];
+        var bendHandle = document.createElementNS(SVG_NS,'rect');
+        bendHandle.setAttribute('class','edge-handle bend-handle');
+        bendHandle.setAttribute('x', cpt.x-4.5); bendHandle.setAttribute('y', cpt.y-4.5);
+        bendHandle.setAttribute('width','9'); bendHandle.setAttribute('height','9');
+        bendHandle.setAttribute('fill', isSelected ? SELECTED_COLOR : (COLORS[edge.type] || COLORS.sig));
+        bendHandle.setAttribute('stroke', HANDLE_OUTLINE);
+        bendHandle.setAttribute('stroke-width', '1.25');
+        if(isSelected) bendHandle.style.opacity = '1';
+        var bendTitle = document.createElementNS(SVG_NS,'title');
+        bendTitle.textContent = 'Drag to move this corner — double-click to remove it';
+        bendHandle.appendChild(bendTitle);
+        function bakeRealOnly(){
+          return built.handleIdx.map(function(idx){ var p = corners[idx]; return {x:p.x, y:p.y}; });
+        }
+        bendHandle.addEventListener('pointerdown', function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          // Baking (and therefore any state change at all) is deferred until
+          // the pointer actually moves, exactly like a segment drag -- a
+          // plain click on a handle with no drag should do nothing, not
+          // silently upgrade the wire to the waypoints system.
+          var baked = false;
+          function move(mv){
+            if(!baked){
+              edge.waypoints = bakeRealOnly();
+              delete edge.manualBend;
+              baked = true;
+            }
+            var rect = stageWrap.getBoundingClientRect();
+            var wx = (mv.clientX-rect.left-view.x)/view.scale;
+            var wy = (mv.clientY-rect.top-view.y)/view.scale;
+            // Same stub-buffer guard as segment-dragging (see there for the
+            // full reasoning): a corner handle is otherwise free to move in
+            // 2D, but the one coordinate that lies along an adjacent stub's
+            // own axis still needs to stay out of the narrow zone between
+            // the box's anchor point and that stub, or the connector has to
+            // overshoot and double back -- the same spike segment-dragging
+            // could produce before this fix.
+            if(realIndex===0){
+              if(axisA==='h') wx = snapToStub(wx, pA.x, stubA.x);
+              else wy = snapToStub(wy, pA.y, stubA.y);
+            }
+            if(realIndex===built.handleIdx.length-1){
+              if(axisB==='h') wx = snapToStub(wx, pB.x, stubB.x);
+              else wy = snapToStub(wy, pB.y, stubB.y);
+            }
+            edge.waypoints[realIndex].x = wx;
+            edge.waypoints[realIndex].y = wy;
+            renderEdges();
+          }
+          function up(){
+            window.removeEventListener('pointermove', move);
+            window.removeEventListener('pointerup', up);
+            if(baked) saveState();
+          }
+          window.addEventListener('pointermove', move);
+          window.addEventListener('pointerup', up);
+        });
+        bendHandle.addEventListener('dblclick', function(ev){
+          ev.preventDefault(); ev.stopPropagation();
+          edge.waypoints = bakeRealOnly();
+          delete edge.manualBend;
+          edge.waypoints.splice(realIndex,1);
+          if(!edge.waypoints.length) delete edge.waypoints;
+          renderEdges();
+          saveState();
+        });
+        handlesSvg.appendChild(bendHandle);
+      });
+
+      // Inline delete: a small "×" button that appears only while this wire
+      // is selected -- previously the ONLY way to remove a connection was
+      // to open the Connections panel and find its row (see
+      // claude/arrow-editing-ideas.md's "Delete a selected wire directly"
+      // item, the #1 item on that list's suggested-priority section once
+      // click-to-select existed, v47). Positioned off to the side of the
+      // wire's own rendered midpoint -- perpendicular to its direction
+      // right there -- rather than sitting directly on the line, so it
+      // doesn't land on top of a corner/bend handle, which can also end up
+      // near the midpoint (same reason the docs warn a test shouldn't
+      // sample exactly there). `path` (the visible stroke) is already in
+      // the document at this point, so getTotalLength/getPointAtLength
+      // work without any extra layout step.
+      if(isSelected){
+        var totalLen = path.getTotalLength();
+        var midLen = totalLen/2;
+        var midPt = path.getPointAtLength(midLen);
+        var aheadPt = path.getPointAtLength(clamp(midLen+2, 0, totalLen));
+        var tdx = aheadPt.x-midPt.x, tdy = aheadPt.y-midPt.y;
+        var tlen = Math.hypot(tdx, tdy);
+        // Perpendicular to the path's own direction there (rotate the
+        // tangent 90°); a near-zero-length path (shouldn't happen for a
+        // real wire, but a cheap guard) just offsets straight up instead.
+        var offX = tlen<0.01 ? 0 : -tdy/tlen, offY = tlen<0.01 ? -1 : tdx/tlen;
+        var DEL_OFFSET = 14;
+        var delPt = { x: midPt.x+offX*DEL_OFFSET, y: midPt.y+offY*DEL_OFFSET };
+
+        var delBtn = document.createElementNS(SVG_NS,'g');
+        delBtn.setAttribute('class','edge-handle edge-del-btn');
+        delBtn.style.opacity = '1'; // only ever rendered while selected -- always visible, not hover-gated like other handles
+        var delCircle = document.createElementNS(SVG_NS,'circle');
+        delCircle.setAttribute('cx', delPt.x); delCircle.setAttribute('cy', delPt.y); delCircle.setAttribute('r','9');
+        delCircle.setAttribute('fill', HANDLE_OUTLINE);
+        delCircle.setAttribute('stroke', ACCENT_WARN);
+        delCircle.setAttribute('stroke-width','1.25');
+        var delX1 = document.createElementNS(SVG_NS,'line');
+        delX1.setAttribute('x1', delPt.x-3); delX1.setAttribute('y1', delPt.y-3);
+        delX1.setAttribute('x2', delPt.x+3); delX1.setAttribute('y2', delPt.y+3);
+        var delX2 = document.createElementNS(SVG_NS,'line');
+        delX2.setAttribute('x1', delPt.x+3); delX2.setAttribute('y1', delPt.y-3);
+        delX2.setAttribute('x2', delPt.x-3); delX2.setAttribute('y2', delPt.y+3);
+        [delX1, delX2].forEach(function(ln){
+          ln.setAttribute('stroke', ACCENT_WARN);
+          ln.setAttribute('stroke-width','1.4');
+          ln.setAttribute('stroke-linecap','round');
+        });
+        var delTitle = document.createElementNS(SVG_NS,'title');
+        delTitle.textContent = 'Delete this connection';
+        delBtn.appendChild(delCircle); delBtn.appendChild(delX1); delBtn.appendChild(delX2); delBtn.appendChild(delTitle);
+        // Stopped at pointerdown (not just click) so this never falls through
+        // to the wire's own click-to-select/segment-drag handler on the
+        // hit-path underneath it, the same guard used elsewhere for a
+        // control sitting on top of a bigger interactive surface.
+        delBtn.addEventListener('pointerdown', function(ev){ ev.stopPropagation(); });
+        delBtn.addEventListener('click', function(ev){ ev.stopPropagation(); deleteEdgeInline(edge); });
+        handlesSvg.appendChild(delBtn);
+      }
+    });
+
+    // Keep the off-canvas wire inspector box and the Connections panel's
+    // own row highlight in sync with `selectedEdge`. This is the one place
+    // every path that can change selection (click-to-select, inline
+    // delete, Escape/click-elsewhere deselect, undo/redo, tab switch) all
+    // already funnel through, so hooking the sync here covers every one of
+    // them without each call site needing to remember to do it itself.
+    // (An on-canvas label used to live right here instead, in the SVG
+    // layer above -- moved off-canvas because it covered nearby wires/boxes
+    // in a dense diagram; see syncSelectedEdgeUI.)
+    syncSelectedEdgeUI();
+  }
+
+  // Wire inspector (off-canvas, in the tool chrome below the toolbar) +
+  // Connections panel row highlight, both driven by the single
+  // `selectedEdge` value. Split into its own function (called from the end
+  // of renderEdges above) rather than folded into the edges.forEach loop,
+  // since it only ever has one edge (or none) to describe, not one per
+  // edge. The Connections-panel half only toggles classList on whatever
+  // rows already exist -- cheap, no rebuild -- while renderConnPanel()
+  // separately bakes the identical selectedEdge check in at row-creation
+  // time (see connrow-selected below), so whichever of the two runs last
+  // after a structural edit (add/remove/reassign a connection) still lands
+  // on the correct answer; they can never disagree.
+  function syncSelectedEdgeUI(){
+    var edges = state().edges;
+    var idx = selectedEdge ? edges.indexOf(selectedEdge) : -1;
+
+    if(wireInspectorBody){
+      wireInspectorBody.innerHTML = '';
+      if(idx===-1){
+        wireInspectorBody.classList.remove('has-selection');
+        var ph = document.createElement('span');
+        ph.className = 'wireinspector-placeholder';
+        ph.textContent = 'Select a wire to see its connection details.';
+        wireInspectorBody.appendChild(ph);
+      } else {
+        var edge = selectedEdge;
+        var a = nodeById(edge.from), b = nodeById(edge.to);
+        wireInspectorBody.classList.add('has-selection');
+        var route = document.createElement('span');
+        route.className = 'wireinspector-route';
+        var fromLbl = (a ? a.title : '?') + (edge.fromPort ? ' ('+edge.fromPort+')' : '');
+        var toLbl = (b ? b.title : '?') + (edge.toPort ? ' ('+edge.toPort+')' : '');
+        route.textContent = fromLbl + '  →  ' + toLbl;
+        var subBits = [TYPE_LABELS[edge.type] || edge.type];
+        if(edge.label) subBits.push(edge.label);
+        if(edge.bidir) subBits.push('bidirectional');
+        var sub = document.createElement('span');
+        sub.className = 'wireinspector-sub';
+        sub.textContent = subBits.join(' · ');
+        wireInspectorBody.appendChild(route);
+        wireInspectorBody.appendChild(sub);
+      }
+    }
+
+    if(connList){
+      Array.prototype.forEach.call(connList.children, function(row, i){
+        row.classList.toggle('connrow-selected', i===idx);
+      });
+    }
+  }
+
+  /* ---------- connections panel ---------- */
+
+  // A physical input/output can only carry one cable in real life, so having
+  // two connections point at the same named port on the same box is almost
+  // always an accidental duplicate -- but it's surfaced as a non-blocking
+  // warning (see portConflictWarning below) rather than prevented outright,
+  // since a deliberate split/mult is rare but real, and the app otherwise
+  // never stops the user from wiring things up however they like.
+  function edgesUsingPort(nodeId, port, excludeEdge){
+    if(!nodeId || !port) return [];
+    return state().edges.filter(function(e){
+      if(e===excludeEdge) return false;
+      return (e.from===nodeId && e.fromPort===port) || (e.to===nodeId && e.toPort===port);
+    });
+  }
+
+  function renderConnPanel(){
+    connList.innerHTML = '';
+    var nodes = state().nodes;
+    state().edges.forEach(function(edge, idx){
+      var row = document.createElement('div');
+      row.className = 'connrow';
+      // Mirrors the toggle in syncSelectedEdgeUI (see renderEdges) -- baked
+      // in here too so a full rebuild of this panel (tab switch, undo/redo,
+      // adding/removing/reassigning a connection) never loses the highlight
+      // on whichever wire is currently selected on canvas.
+      if(edge === selectedEdge) row.classList.add('connrow-selected');
+
+      var fromSel = document.createElement('select');
+      var toSel = document.createElement('select');
+      [fromSel, toSel].forEach(function(sel, which){
+        nodes.forEach(function(n){
+          var opt = document.createElement('option');
+          opt.value = n.id; opt.textContent = n.title;
+          sel.appendChild(opt);
+        });
+        sel.value = which===0 ? edge.from : edge.to;
+      });
+
+      function fillPortSel(sel, node, currentVal){
+        sel.innerHTML = '';
+        var ports = (node && node.ports) || [];
+        var none = document.createElement('option');
+        none.value = ''; none.textContent = '(no port)';
+        sel.appendChild(none);
+        ports.forEach(function(p){
+          var opt = document.createElement('option'); opt.value = p; opt.textContent = p;
+          sel.appendChild(opt);
+        });
+        sel.value = currentVal && ports.indexOf(currentVal)>=0 ? currentVal : '';
+        sel.hidden = !ports.length;
+      }
+
+      var fromPortSel = document.createElement('select');
+      var toPortSel = document.createElement('select');
+      fillPortSel(fromPortSel, nodeById(edge.from), edge.fromPort);
+      fillPortSel(toPortSel, nodeById(edge.to), edge.toPort);
+
+      // Flags this select (red border) and appends a short "⚠ in use" note,
+      // with a tooltip naming what else is already on that port, whenever
+      // this end's chosen port is also used by another connection. Returns
+      // null (nothing appended) when there's no port chosen or no conflict.
+      function portConflictWarning(sel, nodeId, port){
+        sel.classList.remove('port-conflict');
+        var others = edgesUsingPort(nodeId, port, edge);
+        if(!others.length) return null;
+        sel.classList.add('port-conflict');
+        var warn = document.createElement('span');
+        warn.className = 'port-warn';
+        warn.textContent = '⚠ in use';
+        var names = others.map(function(other){
+          var otherId = (other.from===nodeId && other.fromPort===port) ? other.to : other.from;
+          var otherNode = nodeById(otherId);
+          return otherNode ? otherNode.title : 'another connection';
+        });
+        warn.title = '"'+port+'" is already connected to '+names.join(', ')+' — double-check this isn\'t an accidental duplicate.';
+        return warn;
+      }
+
+      fromSel.addEventListener('change', function(){
+        edge.from = fromSel.value; edge.fromPort = null;
+        renderConnPanel(); renderEdges(); saveState();
+      });
+      toSel.addEventListener('change', function(){
+        edge.to = toSel.value; edge.toPort = null;
+        renderConnPanel(); renderEdges(); saveState();
+      });
+      fromPortSel.addEventListener('change', function(){
+        edge.fromPort = fromPortSel.value || null;
+        // Re-render the whole panel, not just this row -- picking this port
+        // can also create (or clear) a conflict on whichever OTHER row was
+        // already using it, and that other row's warning needs to update too.
+        renderConnPanel(); renderEdges(); saveState();
+      });
+      toPortSel.addEventListener('change', function(){
+        edge.toPort = toPortSel.value || null;
+        renderConnPanel(); renderEdges(); saveState();
+      });
+
+      var typeSel = document.createElement('select');
+      EDGE_TYPES.forEach(function(t){
+        var opt = document.createElement('option'); opt.value=t; opt.textContent=TYPE_LABELS[t];
+        typeSel.appendChild(opt);
+      });
+      typeSel.value = edge.type;
+      typeSel.addEventListener('change', function(){ edge.type = typeSel.value; renderEdges(); saveState(); });
+
+      // Duplicate this connection N times, stepping each end's port forward
+      // by one position in its node's port list each time — the fast way to
+      // wire up a run of channels (Out 1→In 1, Out 2→In 2, …) without picking
+      // every port by hand.
+      var countInput = document.createElement('input');
+      countInput.type = 'number'; countInput.min = '1'; countInput.max = '64';
+      countInput.value = '1'; countInput.className = 'conncount'; countInput.title = 'How many to add';
+
+      var dupBtn = document.createElement('button');
+      dupBtn.className = 'connrow-dup';
+      dupBtn.textContent = '⧉ +Port';
+      dupBtn.title = "Duplicate this connection, advancing the port number each time";
+      dupBtn.addEventListener('click', function(){
+        var count = Math.max(1, Math.min(64, parseInt(countInput.value, 10) || 1));
+        var fromNode = nodeById(edge.from), toNode = nodeById(edge.to);
+        var fPorts = (fromNode && fromNode.ports) || [], tPorts = (toNode && toNode.ports) || [];
+        var fIdx = fPorts.indexOf(edge.fromPort), tIdx = tPorts.indexOf(edge.toPort);
+        var lastFromPort = edge.fromPort, lastToPort = edge.toPort;
+        var made = [];
+        for(var k=1; k<=count; k++){
+          var nf = fIdx>=0 && fPorts[fIdx+k] ? fPorts[fIdx+k] : lastFromPort;
+          var nt = tIdx>=0 && tPorts[tIdx+k] ? tPorts[tIdx+k] : lastToPort;
+          made.push({
+            from: edge.from, to: edge.to, type: edge.type, bidir: edge.bidir,
+            fromPort: nf || null, toPort: nt || null
+          });
+        }
+        var at = state().edges.indexOf(edge) + 1;
+        state().edges.splice.apply(state().edges, [at, 0].concat(made));
+        renderConnPanel(); renderEdges(); renderPortsPanel(); saveState();
+      });
+
+      var delBtn = document.createElement('button');
+      delBtn.textContent = '×'; delBtn.title = 'remove connection';
+      delBtn.addEventListener('click', function(){
+        state().edges.splice(idx,1); renderEdges(); renderConnPanel(); renderPortsPanel(); saveState();
+      });
+
+      var fromWarn = portConflictWarning(fromPortSel, edge.from, edge.fromPort);
+      var toWarn = portConflictWarning(toPortSel, edge.to, edge.toPort);
+
+      row.appendChild(fromSel); row.appendChild(fromPortSel);
+      if(fromWarn) row.appendChild(fromWarn);
+      row.appendChild(toSel); row.appendChild(toPortSel);
+      if(toWarn) row.appendChild(toWarn);
+      row.appendChild(typeSel); row.appendChild(countInput); row.appendChild(dupBtn); row.appendChild(delBtn);
+      connList.appendChild(row);
+    });
+  }
+
+  /* ---------- caption + notes ---------- */
+
+  function renderCaption(){
+    figcaptionEl.textContent = state().caption || '';
+  }
+  figcaptionEl.addEventListener('blur', function(){
+    state().caption = figcaptionEl.textContent.trim();
+    saveState();
+  });
+
+  function armCardDelete(btn, idx){
+    if(btn.dataset.armed==='1'){
+      state().notes.splice(idx,1);
+      buildNotesDOM(); saveState();
+    } else {
+      btn.dataset.armed='1'; btn.textContent='✓';
+      setTimeout(function(){ if(btn.dataset.armed==='1'){ btn.dataset.armed='0'; btn.textContent='×'; } }, 3000);
+    }
+  }
+
+  function buildNotesDOM(){
+    notesCurrent.innerHTML = '';
+    state().notes.forEach(function(note, idx){
+      var card = document.createElement('div');
+      card.className = 'card';
+
+      var del = document.createElement('button');
+      del.className = 'card-del'; del.type = 'button'; del.textContent = '×'; del.title = 'delete note';
+      del.addEventListener('click', function(e){ e.stopPropagation(); armCardDelete(del, idx); });
+
+      var h2 = document.createElement('h2');
+      if(note.accent) h2.className = note.accent;
+      h2.contentEditable = 'true'; h2.spellcheck = false;
+      h2.textContent = note.heading || '';
+      h2.addEventListener('blur', function(){ note.heading = h2.textContent.trim() || 'Untitled'; saveState(); });
+      h2.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); h2.blur(); } });
+
+      var body = document.createElement('div');
+      body.className = 'card-body';
+      body.contentEditable = 'true'; body.spellcheck = false;
+      body.textContent = note.body || '';
+      body.addEventListener('blur', function(){ note.body = body.innerText.replace(/\n+$/,''); saveState(); });
+
+      card.appendChild(del); card.appendChild(h2); card.appendChild(body);
+      notesCurrent.appendChild(card);
+    });
+  }
+
+  document.getElementById('addNoteBtn').addEventListener('click', function(){
+    state().notes.push({accent:null, heading:'New Note', body:'Edit me.'});
+    buildNotesDOM(); saveState();
+  });
+
+  /* ---------- title ---------- */
+
+  function renderTitle(){ titleEl.textContent = app.title || 'Untitled Studio'; }
+  titleEl.addEventListener('blur', function(){
+    app.title = titleEl.textContent.trim() || 'Untitled Studio';
+    titleEl.textContent = app.title;
+    saveState();
+  });
+  titleEl.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); titleEl.blur(); } });
+
+  /* ---------- tabs ---------- */
+
+  function switchTab(id){
+    if(id === app.activeTabId) return;
+    app.activeTabId = id;
+    setConnPanelOpen(false);
+    setPortsPanelOpen(false);
+    buildTabsDOM(); buildNodesDOM(); buildTextsDOM(); renderConnPanel(); renderPortsPanel(); buildNotesDOM(); renderCaption();
+    loadViewOrFit();
+    renderEdges();
+    saveState();
+  }
+
+  function armTabDelete(btn, id){
+    if(btn.dataset.armed==='1'){
+      if(app.tabs.length<=1) return;
+      var idx = app.tabs.findIndex(function(t){ return t.id===id; });
+      if(idx<0) return;
+      app.tabs.splice(idx,1);
+      if(app.activeTabId===id){ app.activeTabId = app.tabs[Math.max(0, idx-1)].id; }
+      buildTabsDOM(); buildNodesDOM(); buildTextsDOM(); renderConnPanel(); renderPortsPanel(); buildNotesDOM(); renderCaption();
+      loadViewOrFit();
+      renderEdges(); saveState();
+    } else {
+      btn.dataset.armed='1'; btn.textContent='✓';
+      setTimeout(function(){ if(btn.dataset.armed==='1'){ btn.dataset.armed='0'; btn.textContent='×'; } }, 3000);
+    }
+  }
+
+  function buildTabsDOM(){
+    tabsBar.innerHTML = '';
+    app.tabs.forEach(function(t){
+      var btn = document.createElement('button');
+      btn.className = 'tab' + (t.id===app.activeTabId ? ' active' : '');
+      btn.dataset.id = t.id;
+
+      var name = document.createElement('span');
+      name.className = 'tab-name';
+      name.contentEditable = 'true';
+      name.spellcheck = false;
+      name.textContent = t.name;
+
+      btn.appendChild(name);
+
+      if(app.tabs.length > 1){
+        var del = document.createElement('span');
+        del.className = 'tab-del';
+        del.textContent = '×';
+        del.title = 'Remove Tab';
+        del.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+        del.addEventListener('click', function(e){ e.stopPropagation(); armTabDelete(del, t.id); });
+        btn.appendChild(del);
+      }
+
+      btn.addEventListener('click', function(){ switchTab(t.id); });
+      name.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      name.addEventListener('blur', function(){
+        t.name = name.textContent.trim() || 'Untitled';
+        name.textContent = t.name;
+        saveState();
+      });
+      name.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); name.blur(); } });
+
+      tabsBar.appendChild(btn);
+    });
+  }
+
+  document.getElementById('addTabBtn').addEventListener('click', function(){
+    var t = blankStarterTab('New Studio');
+    app.tabs.push(t);
+    app.activeTabId = t.id;
+    buildTabsDOM(); buildNodesDOM(); buildTextsDOM(); renderConnPanel(); renderPortsPanel(); buildNotesDOM(); renderCaption();
+    fitView(); renderEdges(); saveState();
+  });
+
+  document.getElementById('dupTabBtn').addEventListener('click', function(){
+    var src = state();
+    var copy = makeTab(src.name + ' Copy', {
+      nodes: deepClone(src.nodes), edges: deepClone(src.edges),
+      caption: src.caption, notes: deepClone(src.notes), texts: deepClone(src.texts || []), viewport: null
+    });
+    app.tabs.push(copy);
+    app.activeTabId = copy.id;
+    buildTabsDOM(); buildNodesDOM(); buildTextsDOM(); renderConnPanel(); renderPortsPanel(); buildNotesDOM(); renderCaption();
+    fitView(); renderEdges(); saveState();
+  });
+
+  /* ---------- toolbar actions ---------- */
+
+  document.getElementById('zoomIn').addEventListener('click', function(){
+    var r = stageWrap.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 1.25);
+  });
+  document.getElementById('zoomOut').addEventListener('click', function(){
+    var r = stageWrap.getBoundingClientRect(); zoomAt(r.width/2, r.height/2, 0.8);
+  });
+  document.getElementById('fitBtn').addEventListener('click', fitView);
+
+  /* ---------- fullscreen (view-only) ---------- */
+
+  var stageArea = document.getElementById('stageArea');
+  var fullscreenBtn = document.getElementById('fullscreenBtn');
+  function isFullscreenActive(){
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function requestFS(el){
+    var fn = el.requestFullscreen || el.webkitRequestFullscreen;
+    if(fn) fn.call(el);
+  }
+  function exitFS(){
+    var fn = document.exitFullscreen || document.webkitExitFullscreen;
+    if(fn) fn.call(document);
+  }
+  var preFullscreenView = null;
+  function updateFullscreenUI(){
+    var active = isFullscreenActive();
+    stageArea.classList.toggle('view-only', active);
+    fullscreenBtn.textContent = active ? '⛶ Exit Fullscreen' : '⛶ Fullscreen';
+    fullscreenBtn.classList.toggle('active', active);
+    if(active){
+      stageWrap.classList.remove('shift-armed'); // marquee (and its cursor hint) is disabled in view-only mode
+      setConnPanelOpen(false);
+      setPortsPanelOpen(false);
+      closeStylePopover();
+      // Entering fullscreen is "show me the whole thing, big" -- fit it to the
+      // new, much larger canvas.
+      setTimeout(fitView, 50);
+    } else if(preFullscreenView){
+      // The view's pan/scale was fit to the big fullscreen canvas; the container
+      // just shrank back down but that scale didn't, so left alone it reads as
+      // "zoomed way in". Put back exactly what was on screen before entering.
+      var restore = preFullscreenView;
+      preFullscreenView = null;
+      setTimeout(function(){
+        view = Object.assign({x:0,y:0,scale:1}, restore);
+        applyTransform();
+        saveViewport();
+      }, 50);
+    }
+  }
+  function toggleFullscreen(){
+    if(isFullscreenActive()){
+      exitFS();
+    } else {
+      preFullscreenView = Object.assign({}, view);
+      requestFS(stageArea);
+    }
+  }
+  fullscreenBtn.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', updateFullscreenUI);
+  document.addEventListener('webkitfullscreenchange', updateFullscreenUI);
+
+  // "F" toggles fullscreen -- but not while typing in a box title, text note,
+  // or caption (an 'f' there should just type the letter), and not with a
+  // modifier held (Ctrl/Cmd/Alt+F is left for the browser/OS, e.g. Find).
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='f' && e.key!=='F') return;
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    var el = document.activeElement;
+    var isEditing = el && (el.isContentEditable || el.tagName==='INPUT' || el.tagName==='TEXTAREA');
+    if(isEditing) return;
+    e.preventDefault();
+    toggleFullscreen();
+  });
+
+  var undoBtn = document.getElementById('undoBtn');
+  var redoBtn = document.getElementById('redoBtn');
+  undoBtn.addEventListener('click', undo);
+  redoBtn.addEventListener('click', redo);
+  updateUndoRedoButtons();
+
+  // Ctrl/Cmd+Z to undo, Ctrl/Cmd+Shift+Z (or Ctrl+Y) to redo -- but never while
+  // the user is actually typing in a box title, text note, or caption: there,
+  // the browser's own native text-undo should keep working as normal.
+  document.addEventListener('keydown', function(e){
+    if(!(e.ctrlKey || e.metaKey)) return;
+    var key = e.key.toLowerCase();
+    if(key!=='z' && key!=='y') return;
+    var el = document.activeElement;
+    var isEditing = el && (el.isContentEditable || el.tagName==='INPUT' || el.tagName==='TEXTAREA');
+    if(isEditing) return;
+    if(key==='y' || (key==='z' && e.shiftKey)){ e.preventDefault(); redo(); }
+    else { e.preventDefault(); undo(); }
+  });
+
+  var snapBtn = document.getElementById('snapBtn');
+  function renderSnapBtn(){
+    snapBtn.classList.toggle('active', snapOn);
+  }
+  function toggleSnap(){
+    snapOn = !snapOn;
+    try{ localStorage.setItem(KEY_SNAP, snapOn ? '1' : '0'); }catch(e){}
+    renderSnapBtn();
+  }
+  snapBtn.addEventListener('click', toggleSnap);
+  renderSnapBtn();
+
+  // "S" toggles snap -- but not while typing in a box title, text note, or
+  // caption (an 's' there should just type the letter), and not with a
+  // modifier held (Ctrl/Cmd/Alt+S is left for the browser/OS, e.g. Save).
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='s' && e.key!=='S') return;
+    if(e.ctrlKey || e.metaKey || e.altKey) return;
+    var el = document.activeElement;
+    var isEditing = el && (el.isContentEditable || el.tagName==='INPUT' || el.tagName==='TEXTAREA');
+    if(isEditing) return;
+    if(isFullscreenActive()) return;
+    e.preventDefault();
+    toggleSnap();
+  });
+
+  // Delete/Backspace removes the currently-selected wire -- the keyboard
+  // equivalent of the inline "×" button on a selected wire (see
+  // edge-del-btn in renderEdges), for anyone who'd rather not reach for a
+  // small on-canvas target. Guarded the same way as every other single-key
+  // shortcut here (F, S): never fires while actually typing in a box
+  // title, text note, or caption, so Delete/Backspace still edits text
+  // normally there instead of deleting a connection out from under it.
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='Delete' && e.key!=='Backspace') return;
+    if(!selectedEdge) return;
+    var el = document.activeElement;
+    var isEditing = el && (el.isContentEditable || el.tagName==='INPUT' || el.tagName==='TEXTAREA');
+    if(isEditing) return;
+    e.preventDefault();
+    deleteEdgeInline(selectedEdge);
+  });
+
+  // Escape closes whichever of the Connections/Ports panels is open and
+  // jumps back up to the diagram -- direct request from João. The mirror
+  // image of v52's "opening a panel scrolls it into view": both panels
+  // render well below the fold (after the canvas, legend, etc.), so without
+  // this, closing one leaves the user stranded down where it used to be
+  // instead of back at the thing they're actually editing.
+  //
+  // Unlike every other single-key shortcut here (F, S, Delete/Backspace),
+  // this one is NOT guarded against typing in a contentEditable/INPUT/
+  // TEXTAREA -- Escape is never a character someone would want to type or a
+  // value they'd want deleted, so there's no "typing normally" case for a
+  // guard to protect, and closing a panel doesn't erase whatever value was
+  // being edited in one of its own fields (the field is simply hidden by
+  // the panel closing, not cleared). It also only ever does anything while
+  // a panel is actually open, so it can't be mistaken for -- or collide
+  // with -- some future general "cancel editing" use of Escape elsewhere.
+  document.addEventListener('keydown', function(e){
+    if(e.key!=='Escape') return;
+    var connOpen = !connPanel.hidden, portsOpen = !portsPanel.hidden;
+    if(!connOpen && !portsOpen) return;
+    e.preventDefault();
+    if(connOpen) setConnPanelOpen(false);
+    if(portsOpen) setPortsPanelOpen(false);
+    stageArea.scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+
+  document.getElementById('addBoxBtn').addEventListener('click', function(){
+    var r = stageWrap.getBoundingClientRect();
+    var wx = (r.width/2 - view.x)/view.scale, wy = (r.height/2 - view.y)/view.scale;
+    var nx = wx-90, ny = wy-35;
+    if(snapOn){ nx = snapVal(nx); ny = snapVal(ny); }
+    var n = { id:genId(), x:nx, y:ny, w:180, h:70, type:'plain', title:'NEW BOX', sub:'edit me' };
+    state().nodes.push(n);
+    buildNodesDOM(); renderEdges(); renderConnPanel(); renderPortsPanel(); saveState();
+  });
+
+  document.getElementById('addTextBtn').addEventListener('click', function(){
+    var r = stageWrap.getBoundingClientRect();
+    var wx = (r.width/2 - view.x)/view.scale, wy = (r.height/2 - view.y)/view.scale;
+    var tx = wx-30, ty = wy-9;
+    if(snapOn){ tx = snapVal(tx); ty = snapVal(ty); }
+    if(!Array.isArray(state().texts)) state().texts = [];
+    state().texts.push({ id:genId(), x:tx, y:ty, text:'' });
+    buildTextsDOM(); saveState();
+    var bodies = textsLayer.querySelectorAll('.text-body');
+    var last = bodies[bodies.length-1];
+    if(last) last.focus();
+  });
+
+  // "Distribute Vertically" -- a one-click fix for the backlog's "vertical
+  // snap sometimes doesn't align evenly" bug. That bug (see claude/backlog.md)
+  // turned out not to be a bug in snapNodePosition/snapAxis at all: those only
+  // ever snap one box's own edge/center flush against ANOTHER box's edge/center
+  // (see snapAxis above) -- there's no concept of "gap" in that logic at all,
+  // so it was never going to make three stacked boxes' GAPS come out equal by
+  // proximity-dragging alone, no matter how precisely you dropped each one.
+  // João confirmed (given the choice directly, per this project's usual
+  // practice of asking rather than guessing on interaction changes -- see the
+  // v53 marquee-vs-pan precedent) that a deterministic one-click action on the
+  // existing multi-selection is what he actually wants here, not a fuzzier
+  // live equal-gap "smart guide" snap while dragging.
+  //
+  // Keeps the top-most and bottom-most selected box exactly where they are
+  // (same convention as Figma/Illustrator's own "distribute vertical spacing")
+  // and repositions every box in between so the empty GAP between consecutive
+  // boxes -- not their centers, not their tops -- is identical throughout,
+  // which is what "even space between these boxes" actually means when the
+  // boxes themselves aren't all the same height. Only ever touches nodes
+  // (state().nodes) that are part of the current multi-selection -- a
+  // selected text note has no stored height for this math to use (its size is
+  // whatever its content happens to render at), so it's left out of both the
+  // count and the repositioning entirely; updateSelectionHighlight()'s
+  // distributeBtn.disabled check already only counts selected boxes for the
+  // same reason.
+  function distributeVertically(){
+    var boxes = state().nodes.filter(function(n){ return selectedIds.has(n.id); });
+    if(boxes.length < 3) return;
+    boxes.sort(function(a,b){ return a.y - b.y; });
+    var top = boxes[0], bottom = boxes[boxes.length-1];
+    var totalHeight = 0;
+    boxes.forEach(function(n){ totalHeight += n.h; });
+    var span = (bottom.y + bottom.h) - top.y; // top of the topmost box to the bottom of the bottommost
+    var gap = (span - totalHeight) / (boxes.length - 1);
+    var cursorY = top.y + top.h;
+    for(var i=1; i<boxes.length-1; i++){
+      boxes[i].y = cursorY + gap;
+      cursorY = boxes[i].y + boxes[i].h;
+    }
+    buildNodesDOM(); renderEdges(); saveState();
+  }
+  var distributeBtn = document.getElementById('distributeBtn');
+  distributeBtn.addEventListener('click', distributeVertically);
+
+  // "Distribute Horizontally" -- same idea as distributeVertically above,
+  // rotated 90°: keeps the leftmost and rightmost selected box exactly where
+  // they are and repositions everything in between so the empty gap between
+  // consecutive boxes (x-axis, using each box's stored w) is identical
+  // throughout. Kept as its own function rather than a shared one parameterized
+  // on axis -- the two are only a few lines each and a shared version would
+  // need to abstract x/y and w/h through property-name lookups for no real
+  // benefit, at the cost of making either one harder to read on its own.
+  function distributeHorizontally(){
+    var boxes = state().nodes.filter(function(n){ return selectedIds.has(n.id); });
+    if(boxes.length < 3) return;
+    boxes.sort(function(a,b){ return a.x - b.x; });
+    var left = boxes[0], right = boxes[boxes.length-1];
+    var totalWidth = 0;
+    boxes.forEach(function(n){ totalWidth += n.w; });
+    var span = (right.x + right.w) - left.x; // left edge of the leftmost box to the right edge of the rightmost
+    var gap = (span - totalWidth) / (boxes.length - 1);
+    var cursorX = left.x + left.w;
+    for(var i=1; i<boxes.length-1; i++){
+      boxes[i].x = cursorX + gap;
+      cursorX = boxes[i].x + boxes[i].w;
+    }
+    buildNodesDOM(); renderEdges(); saveState();
+  }
+  var distributeHBtn = document.getElementById('distributeHBtn');
+  distributeHBtn.addEventListener('click', distributeHorizontally);
+
+  // "Same Width" / "Same Height" -- direct follow-on request right after the
+  // multi-select style picker (v65): matching several boxes' exact pixel
+  // dimensions by dragging each one's own resize handle by hand is fiddly
+  // and error-prone. Given the choice directly rather than guessing (same
+  // practice as v53/v57/v58 -- see claude/status.md), the pick was: the
+  // FIRST box shift-clicked into the selection is the reference every other
+  // selected box copies, split into two separate buttons (mirroring the
+  // existing Distribute-vertical/Distribute-horizontal split) rather than
+  // one combined "Match Size" action, so width and height can be matched
+  // independently.
+  //
+  // selectedIds is a Set, and JS Sets preserve insertion order -- so for an
+  // ordinary shift-click selection, Array.from(selectedIds)[0] really is
+  // "whichever box was shift-clicked first." For a marquee-built selection
+  // (selectedIds is replaced wholesale in one shot by applyMarqueeSelection,
+  // not grown one shift-click at a time) there's no real "clicked first" --
+  // the reference there just falls out to whichever selected box happens to
+  // be first in that Set's construction order (DOM order), a reasonable
+  // fallback rather than a broken case. Text notes are skipped when looking
+  // for the reference AND never touched by the resize itself, same as
+  // Distribute -- a text note has no stored w/h for either to use.
+  function selectedBoxesInOrder(){
+    return Array.from(selectedIds).map(nodeById).filter(Boolean);
+  }
+  function matchSize(prop, minVal){
+    var boxes = selectedBoxesInOrder();
+    if(boxes.length < 2) return;
+    var refVal = Math.max(minVal, boxes[0][prop]);
+    boxes.slice(1).forEach(function(n){ n[prop] = refVal; });
+    buildNodesDOM(); renderEdges(); saveState();
+  }
+  function sameWidth(){ matchSize('w', MIN_NODE_W); }
+  // Worth knowing before relying on this for a tall box: node height is a
+  // CSS min-height, not a fixed size (see buildNodesDOM's "box only ever
+  // grows to fit wrapped text" comment, and its n.h = el.offsetHeight resync
+  // right after every render) -- so a box whose own title/sub text needs
+  // more vertical room than the reference box's height will immediately
+  // re-expand past whatever this just set it to, on the very next render.
+  // Same Width has no equivalent problem: a box's width is a fixed CSS
+  // width, text wraps into it rather than ever growing it.
+  function sameHeight(){ matchSize('h', MIN_NODE_H); }
+  var sameWidthBtn = document.getElementById('sameWidthBtn');
+  var sameHeightBtn = document.getElementById('sameHeightBtn');
+  sameWidthBtn.addEventListener('click', sameWidth);
+  sameHeightBtn.addEventListener('click', sameHeight);
+
+  var connBtn = document.getElementById('connBtn');
+  var connCloseBtn = document.getElementById('connCloseBtn');
+  function setConnPanelOpen(open){
+    connPanel.hidden = !open;
+    connBtn.textContent = open ? 'Hide Connections' : 'Connections';
+    if(open){
+      renderConnPanel();
+      // The panel renders well below the fold (after the canvas, legend, etc.) --
+      // without this, clicking the button looks like it did nothing until the
+      // user manually scrolls down far enough to find it.
+      connPanel.scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+  }
+  connBtn.addEventListener('click', function(){ setConnPanelOpen(connPanel.hidden); });
+  connCloseBtn.addEventListener('click', function(){ setConnPanelOpen(false); });
+
+  var portsBtn = document.getElementById('portsBtn');
+  var portsCloseBtn = document.getElementById('portsCloseBtn');
+  function setPortsPanelOpen(open){
+    portsPanel.hidden = !open;
+    portsBtn.textContent = open ? 'Hide Ports' : 'Ports';
+    if(open){
+      renderPortsPanel();
+      portsPanel.scrollIntoView({ behavior:'smooth', block:'start' });
+    }
+  }
+  portsBtn.addEventListener('click', function(){ setPortsPanelOpen(portsPanel.hidden); });
+  portsCloseBtn.addEventListener('click', function(){ setPortsPanelOpen(false); });
+
+  function renderPortsPanel(){
+    portsList.innerHTML = '';
+    var nodes = state().nodes;
+    if(!nodes.length){
+      var empty = document.createElement('p');
+      empty.className = 'portshint';
+      empty.textContent = 'Add a box first, then list its ports here.';
+      portsList.appendChild(empty);
+      return;
+    }
+    nodes.forEach(function(n){
+      var row = document.createElement('div');
+      row.className = 'portrow';
+
+      var name = document.createElement('div');
+      name.className = 'portrow-name';
+      name.textContent = n.title;
+
+      var input = document.createElement('textarea');
+      input.rows = 1;
+      input.className = 'portlist';
+      input.placeholder = 'Comma-separated, e.g. In 1, In 2, In 3…';
+      input.value = (n.ports || []).join(', ');
+      function autoSize(){ input.style.height = 'auto'; input.style.height = input.scrollHeight+'px'; }
+      function commitList(){
+        var list = input.value.split(',').map(function(s){ return s.trim(); }).filter(Boolean);
+        n.ports = list;
+        input.value = list.join(', ');
+        autoSize();
+        if(!connPanel.hidden) renderConnPanel();
+        saveState();
+      }
+      input.addEventListener('change', commitList);
+      input.addEventListener('input', autoSize);
+
+      // Quick range generator: instead of typing "In 1, In 2, … In 16" by
+      // hand, name it once, say how many, and they're appended for you.
+      var range = document.createElement('div');
+      range.className = 'portrange';
+
+      var prefixInput = document.createElement('input');
+      prefixInput.type = 'text'; prefixInput.className = 'portrange-prefix';
+      prefixInput.placeholder = 'Name (e.g. In)';
+
+      var startInput = document.createElement('input');
+      startInput.type = 'number'; startInput.className = 'portrange-num';
+      startInput.min = '0'; startInput.max = '999'; startInput.value = '1'; startInput.title = 'Start number';
+
+      var countInput = document.createElement('input');
+      countInput.type = 'number'; countInput.className = 'portrange-num';
+      countInput.min = '1'; countInput.max = '64'; countInput.value = '8'; countInput.title = 'How many';
+
+      var addRangeBtn = document.createElement('button');
+      addRangeBtn.className = 'connrow-dup';
+      addRangeBtn.textContent = '+ Add Range';
+      addRangeBtn.title = 'Append this many numbered ports, e.g. In 1 … In 16';
+      addRangeBtn.addEventListener('click', function(){
+        var prefix = prefixInput.value.trim();
+        var start = parseInt(startInput.value, 10); if(isNaN(start)) start = 1;
+        var count = Math.max(1, Math.min(64, parseInt(countInput.value, 10) || 1));
+        var existing = (n.ports || []).slice();
+        for(var i=0; i<count; i++){
+          var num = start+i;
+          existing.push(prefix ? (prefix+' '+num) : String(num));
+        }
+        n.ports = existing;
+        input.value = existing.join(', ');
+        autoSize();
+        if(!connPanel.hidden) renderConnPanel();
+        saveState();
+      });
+
+      range.appendChild(prefixInput); range.appendChild(startInput);
+      range.appendChild(countInput); range.appendChild(addRangeBtn);
+
+      row.appendChild(name); row.appendChild(input); row.appendChild(range);
+      portsList.appendChild(row);
+      autoSize();
+    });
+  }
+
+  document.getElementById('connAddBtn').addEventListener('click', function(){
+    var nodes = state().nodes;
+    if(nodes.length<2) return;
+    state().edges.push({ from:nodes[0].id, to:nodes[1].id, type:'sig' });
+    renderEdges(); renderConnPanel(); renderPortsPanel(); saveState();
+  });
+
+  var resetBtn = document.getElementById('resetBtn');
+  resetBtn.addEventListener('click', function(){
+    if(resetBtn.dataset.armed==='1'){
+      try{
+        var t = state();
+        var blank = blankStarterTab(t.name);
+        t.nodes = blank.nodes; t.edges = blank.edges;
+        t.viewport = null; t.caption = ''; t.notes = []; t.texts = [];
+        buildNodesDOM(); buildTextsDOM(); renderEdges(); renderConnPanel(); renderPortsPanel(); buildNotesDOM(); renderCaption();
+        fitView(); saveState();
+        resetBtn.textContent = 'Reset';
+      }catch(err){
+        try{ console.warn('[Copper Room] reset failed:', err); }catch(e){}
+        resetBtn.textContent = 'Reset Error';
+        setTimeout(function(){ resetBtn.textContent = 'Reset'; }, 2200);
+      }
+      resetBtn.dataset.armed = '0';
+    } else {
+      resetBtn.dataset.armed='1'; resetBtn.textContent='Click Again To Confirm';
+      setTimeout(function(){ if(resetBtn.dataset.armed==='1'){ resetBtn.dataset.armed='0'; resetBtn.textContent='Reset'; } }, 3000);
+    }
+  });
+
+  var copyBtn = document.getElementById('copyBtn');
+  var importBtn = document.getElementById('importBtn');
+  var importInput = document.getElementById('importInput');
+
+  function slugify(s){
+    return (s||'studio').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-+|-+$)/g,'') || 'studio';
+  }
+  function suggestedFilename(){ return 'copperwire-v1-' + slugify(state().name) + '.json'; }
+
+  function flash(el, text, revertText, ms){
+    el.textContent = text;
+    setTimeout(function(){ el.textContent = revertText; }, ms || 1700);
+  }
+
+  function getDownloadsCap(){
+    return new Promise(function(resolve){
+      try{
+        if(!window.claude){ resolve({ok:false, reason:'no-window-claude'}); return; }
+        if(typeof window.claude.use !== 'function'){ resolve({ok:false, reason:'no-use-fn'}); return; }
+        window.claude.use('downloads').then(function(d){
+          resolve(d ? {ok:true, cap:d} : {ok:false, reason:'null-cap'});
+        }).catch(function(e){
+          resolve({ok:false, reason:'use-threw', detail:e});
+        });
+      }catch(e){
+        resolve({ok:false, reason:'sync-throw', detail:e});
+      }
+    });
+  }
+
+  function clipboardFallback(text, filename, tag){
+    var suffix = tag ? (' [' + tag + ']') : '';
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text)
+        .then(function(){ flash(copyBtn, 'Copied' + suffix, 'Export Setup', 3200); })
+        .catch(function(){ flash(copyBtn, 'Export Failed' + suffix, 'Export Setup', 3200); });
+    } else {
+      flash(copyBtn, 'Export Failed' + suffix, 'Export Setup', 3200);
+    }
+  }
+
+  function triggerBrowserDownload(text, filename){
+    try{
+      var blob = new Blob([text], {type:'application/json'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display = 'none';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+      return true;
+    }catch(e){
+      return false;
+    }
+  }
+
+  copyBtn.addEventListener('click', function(){
+    var text = JSON.stringify(state(), null, 2);
+    var filename = suggestedFilename();
+
+    function browserDownloadOrClipboard(){
+      if(triggerBrowserDownload(text, filename)){
+        flash(copyBtn, 'Downloaded', 'Export Setup', 1800);
+      } else {
+        clipboardFallback(text, filename, 'download-blocked');
+      }
+    }
+
+    flash(copyBtn, 'Exporting…', 'Export Setup', 6000);
+    getDownloadsCap().then(function(result){
+      if(!result.ok){
+        browserDownloadOrClipboard();
+        return;
+      }
+      var blob = new Blob([text], {type:'application/json'});
+      result.cap.save({filename:filename, data:blob}).then(function(res){
+        flash(copyBtn, res.status==='saved' ? 'Saved' : 'Sent', 'Export Setup', 1800);
+      }).catch(function(err){
+        var code = err && err.code;
+        if(code==='declined'){ flash(copyBtn, 'Cancelled', 'Export Setup', 1500); return; }
+        if(code==='rate_limited'){ flash(copyBtn, 'Busy, Try Again', 'Export Setup', 1800); return; }
+        browserDownloadOrClipboard();
+      });
+    });
+  });
+
+  importBtn.addEventListener('click', function(){ importInput.click(); });
+
+  importInput.addEventListener('change', function(){
+    var file = importInput.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(String(reader.result));
+        if(!data || !Array.isArray(data.nodes) || !Array.isArray(data.edges)) throw new Error('shape');
+        var t = state();
+        t.nodes = data.nodes;
+        t.edges = data.edges;
+        t.caption = typeof data.caption === 'string' ? data.caption : '';
+        t.notes = Array.isArray(data.notes) ? data.notes : [];
+        t.texts = Array.isArray(data.texts) ? data.texts : [];
+        t.viewport = data.viewport || null;
+        if(typeof data.name === 'string' && data.name.trim()) t.name = data.name.trim();
+        // Same migrations as a saved diagram gets on load (e.g. retired 'mon'
+        // wires/notes → 'sig'), so older exports import cleanly.
+        normalizeTab(t);
+        buildTabsDOM(); buildNodesDOM(); buildTextsDOM(); renderConnPanel(); renderPortsPanel(); buildNotesDOM(); renderCaption();
+        loadViewOrFit();
+        renderEdges();
+        saveState();
+        flash(importBtn, 'Imported', 'Import Setup');
+      }catch(e){
+        flash(importBtn, 'Invalid File', 'Import Setup', 2000);
+      }
+      importInput.value = '';
+    };
+    reader.onerror = function(){
+      flash(importBtn, 'Read Failed', 'Import Setup', 2000);
+      importInput.value = '';
+    };
+    reader.readAsText(file);
+  });
+
+  /* ---------- pan + zoom + pinch ---------- */
+
+  var panning = false, panStart = null;
+  var pointers = new Map();
+  var pinchStart = null;
+  // Set on a pointerdown that landed on empty canvas while a wire was
+  // selected, so endPointer (below) can decide at pointerup whether this
+  // gesture turned out to be a genuine click (deselect) or a pan drag
+  // (leave the selection alone) -- see the pointerdown handler for why this
+  // can't just be decided immediately.
+  var clickDeselectCandidate = null;
+
+  /* ---------- rubber-band multi-select ----------
+     Shift+drag on empty canvas (see the pointerdown handler below) draws a
+     visible rectangle and live-selects every box/text note it overlaps,
+     replacing whatever selection existed before. Hit-testing compares plain
+     viewport (client) rectangles via getBoundingClientRect() on the actual
+     rendered elements rather than converting through the canvas's pan/zoom
+     transform into world coordinates -- both the marquee and the boxes are
+     just axis-aligned rectangles in the same on-screen space, so this sidesteps
+     the view.x/y/scale math entirely and works the same at any zoom level. */
+  function rectsIntersect(a, b){
+    return !(b.left > a.right || b.right < a.left || b.top > a.bottom || b.bottom < a.top);
+  }
+  function applyMarqueeSelection(cx1, cy1, cx2, cy2){
+    var mRect = { left:Math.min(cx1,cx2), right:Math.max(cx1,cx2), top:Math.min(cy1,cy2), bottom:Math.max(cy1,cy2) };
+    var hitIds = new Set();
+    nodesLayer.querySelectorAll('.node').forEach(function(elx){
+      if(rectsIntersect(mRect, elx.getBoundingClientRect())) hitIds.add(elx.dataset.id);
+    });
+    textsLayer.querySelectorAll('.textnote').forEach(function(elx){
+      if(rectsIntersect(mRect, elx.getBoundingClientRect())) hitIds.add(elx.dataset.id);
+    });
+    selectedIds = hitIds;
+    updateSelectionHighlight();
+  }
+  function startMarquee(e){
+    var startClientX = e.clientX, startClientY = e.clientY;
+    var marqueeEl = null; // created lazily, only once the drag clears a small
+                           // threshold -- a plain Shift-click with no real drag
+                           // should not flash a zero-size box on screen.
+    function move(ev){
+      if(!marqueeEl){
+        if(Math.hypot(ev.clientX-startClientX, ev.clientY-startClientY) <= 4) return;
+        marqueeEl = document.createElement('div');
+        marqueeEl.className = 'marquee';
+        stageWrap.appendChild(marqueeEl);
+      }
+      var rect = stageWrap.getBoundingClientRect();
+      var x1 = startClientX-rect.left, y1 = startClientY-rect.top;
+      var x2 = ev.clientX-rect.left, y2 = ev.clientY-rect.top;
+      marqueeEl.style.left = Math.min(x1,x2)+'px';
+      marqueeEl.style.top = Math.min(y1,y2)+'px';
+      marqueeEl.style.width = Math.abs(x2-x1)+'px';
+      marqueeEl.style.height = Math.abs(y2-y1)+'px';
+      applyMarqueeSelection(startClientX, startClientY, ev.clientX, ev.clientY);
+    }
+    function up(){
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
+      if(marqueeEl) marqueeEl.remove();
+    }
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+  }
+
+  // While Shift is held, swap the canvas cursor to a crosshair as a hint that
+  // the next drag on empty canvas will marquee-select rather than pan (see the
+  // e.shiftKey branch in the pointerdown handler below). Tracked via
+  // keydown/keyup rather than only checking e.shiftKey when a drag starts, so
+  // the cursor itself updates the instant the key is pressed or released, not
+  // just at the start of a gesture. A window blur (e.g. alt-tabbing away while
+  // Shift is physically still held) clears it too, since that keyup would
+  // otherwise never reach this page and the cursor would stay stuck.
+  function setShiftArmed(v){ stageWrap.classList.toggle('shift-armed', v && !isFullscreenActive()); }
+  window.addEventListener('keydown', function(e){ if(e.key==='Shift') setShiftArmed(true); });
+  window.addEventListener('keyup', function(e){ if(e.key==='Shift') setShiftArmed(false); });
+  window.addEventListener('blur', function(){ setShiftArmed(false); });
+
+  stageWrap.addEventListener('pointerdown', function(e){
+    pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if(pointers.size===2){
+      panning = false;
+      var pts = Array.from(pointers.values());
+      var dist = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+      var mid = {x:(pts[0].x+pts[1].x)/2, y:(pts[0].y+pts[1].y)/2};
+      pinchStart = { dist:dist, scale:view.scale, mid:mid };
+      return;
+    }
+    // Any click that gets here (title/sub/text-body all stop this event before it
+    // arrives) should blur whatever field was being edited -- empty canvas, another
+    // box's padding, a grip/handle, all count as "clicking away". We do this
+    // ourselves because the panning preventDefault() below suppresses the browser's
+    // normal "mousedown blurs the focused element" behaviour.
+    if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
+    // A click on a wire's own hit-path stops here before reaching us (see
+    // renderEdges()), so anything that does arrive -- a box, a text note,
+    // or empty canvas -- means clicking (or dragging to pan) away from
+    // whatever connection was selected. A box/text note click is
+    // unambiguous, so deselect right away. A press on empty canvas is not:
+    // it might turn into a pan instead of a plain click, and panning the
+    // view around a selected wire shouldn't drop the selection -- so that
+    // case is deferred to endPointer, which can tell the two apart by
+    // whether the pointer actually moved.
+    if(e.target.closest('.node') || e.target.closest('.textnote')){
+      if(selectedEdge){ selectedEdge = null; renderEdges(); }
+      return;
+    }
+    // Shift+drag on empty canvas is a rubber-band multi-select instead of a
+    // pan -- see startMarquee(). Plain drag (no Shift) keeps panning exactly
+    // as before; a Shift-click on a box/note itself never reaches here (see
+    // the capture-phase listener in buildNodesDOM/buildTextsDOM), so there's
+    // no ambiguity between "select this one box" and "start a marquee".
+    if(e.shiftKey && !isFullscreenActive()){
+      e.preventDefault();
+      startMarquee(e);
+      return;
+    }
+    if(selectedEdge || selectedIds.size) clickDeselectCandidate = {x:e.clientX, y:e.clientY};
+    e.preventDefault(); // stop the drag from starting a native text selection as it crosses boxes
+    panning = true;
+    stageWrap.classList.add('panning');
+    panStart = {x:e.clientX, y:e.clientY, vx:view.x, vy:view.y};
+    stageWrap.setPointerCapture(e.pointerId);
+  });
+
+  stageWrap.addEventListener('pointermove', function(e){
+    if(pointers.has(e.pointerId)) pointers.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if(pointers.size===2 && pinchStart){
+      var pts = Array.from(pointers.values());
+      var dist = Math.hypot(pts[0].x-pts[1].x, pts[0].y-pts[1].y);
+      var rect = stageWrap.getBoundingClientRect();
+      var factor = dist / pinchStart.dist;
+      var newScale = clamp(pinchStart.scale*factor, 0.2, 2.5);
+      var mx = pinchStart.mid.x-rect.left, my = pinchStart.mid.y-rect.top;
+      var wx = (mx-view.x)/view.scale, wy=(my-view.y)/view.scale;
+      view.scale = newScale;
+      view.x = mx - wx*newScale; view.y = my - wy*newScale;
+      applyTransform();
+      return;
+    }
+    if(!panning) return;
+    view.x = panStart.vx + (e.clientX-panStart.x);
+    view.y = panStart.vy + (e.clientY-panStart.y);
+    applyTransform();
+  });
+
+  function endPointer(e){
+    pointers.delete(e.pointerId);
+    if(pointers.size<2) pinchStart = null;
+    if(panning){ panning=false; stageWrap.classList.remove('panning'); saveViewport(); }
+    if(clickDeselectCandidate){
+      // Only a genuine pointerup (not a cancel) with barely any movement
+      // counts as "clicked empty canvas to deselect" -- real panning moves
+      // far more than this in normal use, so a small pixel tolerance is
+      // enough to tell an intentional click from a drag that happened to
+      // start and end near the same spot.
+      var isClick = e.type === 'pointerup' &&
+        Math.hypot(e.clientX-clickDeselectCandidate.x, e.clientY-clickDeselectCandidate.y) <= 4;
+      if(isClick){
+        if(selectedEdge){ selectedEdge = null; renderEdges(); }
+        clearSelection();
+      }
+      clickDeselectCandidate = null;
+    }
+  }
+  stageWrap.addEventListener('pointerup', endPointer);
+  stageWrap.addEventListener('pointercancel', endPointer);
+
+  stageWrap.addEventListener('wheel', function(e){
+    e.preventDefault();
+    var rect = stageWrap.getBoundingClientRect();
+    var cx = e.clientX-rect.left, cy = e.clientY-rect.top;
+    var factor = Math.exp(-e.deltaY*0.0012);
+    zoomAt(cx, cy, factor);
+  }, { passive:false });
+
+  /* ---------- init ---------- */
+
+  document.getElementById('copyYear').textContent = String(new Date().getFullYear());
+
+  renderTitle();
+  buildTabsDOM(); buildNodesDOM(); buildTextsDOM(); buildNotesDOM(); renderCaption();
+  loadViewOrFit();
+  renderEdges();
+})();
+</script>
+</body></html>
