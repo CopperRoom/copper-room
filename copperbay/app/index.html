@@ -1,0 +1,1376 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Copperbay v1.0 by Copper Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{
+  --bg:#1c1916;
+  --surface:#262220;
+  --surface-2:#312b27;
+  --surface-3:#241f1c;
+  --border:#4a4038;
+  --border-soft:#3a332e;
+  --text:#eee6d9;
+  --text-dim:#a89a89;
+  --text-faint:#7d7166;
+  --accent-signal:#e0983f;
+  --accent-warn:#c9705f;
+  color-scheme: dark;
+}
+*{ box-sizing:border-box; }
+[hidden]{ display:none !important; }
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'IBM Plex Sans', -apple-system, sans-serif;
+  font-size:14px;
+  margin:0;
+  padding-inline:20px;
+  padding-block:32px;
+  line-height:1.5;
+}
+/* No max-width cap here (unlike the Signal Chain diagram this borrowed its
+   look from, where a capped .wrap doesn't matter -- that app's canvas pans
+   and zooms, so a narrower container never hides anything). Here the whole
+   point is to see every column side by side, so the grid should actually
+   get wider as the window does; prose elements (.subtitle etc.) keep their
+   own ch-based max-width below so paragraphs don't stretch unreadably on
+   an ultra-wide monitor even though .wrap itself no longer caps them. */
+.wrap{ margin:0 auto; }
+.eyebrow{
+  font-family:'IBM Plex Mono', monospace;
+  font-size:11px; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--accent-signal); margin:0 0 8px;
+}
+h1{
+  font-family:'Big Shoulders Display', sans-serif;
+  font-weight:700; text-transform:uppercase; letter-spacing:.01em;
+  font-size:clamp(30px,5.5vw,48px); margin:0 0 6px; line-height:1;
+  outline:none; cursor:text;
+}
+.subtitle{ color:var(--text-dim); font-size:14.5px; margin:0 0 22px; max-width:70ch; }
+
+/* ---- tabs + toolbar (same pattern as the Signal Chain diagram) ---- */
+.tabsrow{ display:flex; align-items:flex-end; gap:10px; flex-wrap:wrap; margin-bottom:0; }
+.tabs{ display:flex; gap:6px; flex-wrap:wrap; }
+.tab{
+  display:flex; align-items:center; gap:8px;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:.04em;
+  padding:8px 12px; border-radius:7px 7px 0 0; border:1px solid var(--border-soft);
+  border-bottom:none; background:var(--surface); color:var(--text-dim); cursor:pointer;
+}
+.tab.active{ background:var(--surface-3); color:var(--accent-signal); border-color:var(--border); }
+.tab-name{ outline:none; cursor:text; }
+.tab-del{ cursor:pointer; color:var(--text-faint); opacity:.65; font-size:12px; line-height:1; }
+.tab-del:hover{ opacity:1; color:var(--accent-warn); }
+.tabtools{ display:flex; gap:6px; margin-bottom:2px; }
+.btn.small{ padding:5px 8px; font-size:10px; }
+
+.toolbar{
+  display:flex; align-items:center; gap:8px; flex-wrap:wrap;
+  background:var(--surface-3); border:1px solid var(--border-soft); border-bottom:none;
+  padding:8px 10px; border-radius:8px 8px 0 0;
+  font-family:'IBM Plex Mono', monospace; font-size:11.5px;
+  margin-top:10px;
+}
+.toolbar .spacer{ flex:1; }
+.toolbar .divider{ width:1px; align-self:stretch; background:var(--border-soft); margin:2px 2px; }
+.btn{
+  font-family:inherit; font-size:11px; letter-spacing:.02em;
+  background:var(--surface); color:var(--text); border:1px solid var(--border);
+  border-radius:5px; padding:6px 10px; cursor:pointer;
+}
+.btn:hover{ border-color:var(--accent-signal); color:var(--accent-signal); }
+.btn.warn:hover{ border-color:var(--accent-warn); color:var(--accent-warn); }
+.btn:disabled{ opacity:.35; cursor:default; }
+.btn:disabled:hover{ border-color:var(--border); color:var(--text); }
+.numinput{
+  width:44px; text-align:center; background:var(--surface); color:var(--text);
+  border:1px solid var(--border); border-radius:5px; font-family:inherit; font-size:11px; padding:6px 2px;
+}
+
+/* ---- patchbay stage ---- */
+.pbmeta{
+  display:flex; align-items:center; gap:14px; flex-wrap:wrap;
+  background:var(--surface-3); border:1px solid var(--border-soft); border-top:none;
+  padding:10px 14px; font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--text-dim);
+}
+.pbmeta .pbcount{ color:var(--accent-signal); }
+.pbmeta input.rowlabelinput{
+  background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:4px;
+  font-family:inherit; font-size:10.5px; padding:4px 6px; width:140px;
+}
+.pbmeta label{ display:flex; align-items:center; gap:6px; color:var(--text-faint); }
+
+.pbscroll{
+  overflow-x:auto; overflow-y:hidden;
+  background:var(--surface-3); border:1px solid var(--border-soft); border-top:none;
+  border-radius:0 0 8px 8px; padding:16px 14px 14px;
+}
+/* No explicit width here on purpose: as a block-level flex container this
+   already fills whatever width .pbscroll gives it. Combined with .pbcol's
+   flex-grow below, that means columns spread out to use a wide window
+   instead of staying pinned to a fixed 78px and leaving the rest of the
+   window empty -- but they still have a min-width floor (see .pbcol), so
+   once the window's too narrow to fit every column at that floor, the row
+   overflows its own box and .pbscroll's overflow-x:auto kicks in exactly
+   as before. */
+.pbgrid{ display:flex; gap:3px; align-items:stretch; }
+
+.pbrowlabels{
+  position:sticky; left:0; z-index:2; background:var(--surface-3);
+  display:flex; flex-direction:column; width:118px; flex:none;
+  /* padding-top matches .pbcol's own padding-top below (reserved there for
+     its hover controls) so this column's group/top/link/bottom/num rows
+     start at the same vertical offset as every data column's -- otherwise
+     this column has no reason to reserve that space, its rows sit 15px
+     higher than everyone else's, and equalizeRowHeights() (which only
+     equalizes each row's HEIGHT, not the padding pushing a whole column's
+     rows down) can't fix a misalignment that starts above row 1. */
+  padding-top:15px; padding-right:10px; border-right:1px solid var(--border-soft); margin-right:7px;
+}
+.pbcol{ position:relative; flex:1 1 78px; min-width:78px; display:flex; flex-direction:column; padding-top:15px; }
+.pbcol-controls{
+  position:absolute; top:0; right:2px; display:flex; gap:2px; opacity:0; transition:opacity .15s;
+}
+.pbcol:hover .pbcol-controls{ opacity:1; }
+.pbcol-controls button{
+  width:15px; height:15px; border:none; background:transparent; color:var(--text-faint);
+  font-size:11px; line-height:15px; padding:0; cursor:pointer; border-radius:3px;
+}
+.pbcol-controls button:hover{ color:var(--accent-signal); background:rgba(224,152,63,.14); }
+.pbcol-controls button.del:hover{ color:var(--accent-warn); background:rgba(201,112,95,.14); }
+
+.pbgroup{
+  min-height:15px; font-family:'IBM Plex Mono', monospace; font-size:9px; letter-spacing:.02em;
+  color:var(--text-dim); text-align:center; outline:none; cursor:text; margin-bottom:5px;
+  word-break:break-word; line-height:1.3; padding:0 1px;
+}
+.pbrowlabels .pbgroup{ min-height:15px; }
+.pbgroup:empty:before{ content:'group'; color:var(--text-faint); opacity:.5; }
+
+.pbjack{
+  background:var(--surface); border:1.5px solid var(--border); font-family:'IBM Plex Mono', monospace;
+  font-size:9.5px; color:var(--text); padding:5px 5px; min-height:32px; outline:none; cursor:text;
+  word-break:break-word; overflow-wrap:anywhere; line-height:1.3; text-align:center;
+  display:flex; align-items:center; justify-content:center;
+}
+.pbjack.top{ border-radius:5px 5px 0 0; border-bottom:none; }
+.pbjack.bottom{ border-radius:0 0 5px 5px; border-top:none; }
+.pbjack:empty:before{ content:attr(data-placeholder); color:var(--text-faint); }
+.pbjack:focus{ background:var(--surface-2); border-color:var(--accent-signal); z-index:1; position:relative; }
+
+.pblink{ height:18px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.pblink i{ display:block; width:0; height:100%; border-left:2px solid var(--text-faint); border-left-style:dashed; }
+.pblink.normalled i{ border-left-color:var(--accent-signal); border-left-style:solid; }
+.pbrowlabels .pblink{ justify-content:flex-start; }
+.pbrowlabels .pblink span{ font-size:8.5px; color:var(--text-faint); letter-spacing:.06em; }
+
+.pbnum{ margin-top:5px; text-align:center; font-family:'IBM Plex Mono', monospace; font-size:9px; color:var(--text-faint); }
+
+.rowlabel{
+  font-family:'IBM Plex Mono', monospace; font-size:9.5px; color:var(--text-dim); outline:none; cursor:text;
+  padding:5px 0; min-height:32px; display:flex; align-items:center; letter-spacing:.03em;
+}
+.rowlabel.top{ border-bottom:none; }
+
+.pbnoteslabel{
+  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.1em; text-transform:uppercase;
+  color:var(--text-faint); margin:14px 0 6px;
+}
+/* Multiple standalone note cards -- same pattern as the Signal Chain
+   diagram's own Notes section, rather than one big free-text box. Each
+   card is its own thought (what still needs deciding, a wiring caveat, a
+   TODO) so it can be added, retitled and removed independently instead of
+   living inside one undifferentiated paragraph. */
+.pbnotesgrid{
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(230px,1fr)); gap:14px;
+}
+.pbnotecard{
+  position:relative; background:var(--surface); border:1px solid var(--border-soft);
+  border-radius:8px; padding:12px 32px 12px 14px;
+}
+.pbnotecard-heading{
+  font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
+  color:var(--accent-signal); outline:none; cursor:text; margin:0 0 8px; word-break:break-word;
+}
+.pbnotecard-body{
+  font-size:13px; color:var(--text); white-space:pre-wrap; outline:none; cursor:text;
+  line-height:1.5; min-height:18px;
+}
+.pbnotecard-body:empty:before{ content:'What still needs deciding, or a note for next time…'; color:var(--text-faint); }
+.pbnotecard-del{
+  position:absolute; right:8px; top:9px; width:18px; height:18px; border:none;
+  background:transparent; color:var(--text-faint); font-size:14px; line-height:1;
+  cursor:pointer; padding:0; border-radius:3px;
+}
+.pbnotecard-del:hover{ color:var(--accent-warn); background:rgba(201,112,95,.12); }
+.pbnotesfoot{ margin:14px 0 0; }
+.pbnotesempty{ color:var(--text-faint); font-size:12.5px; margin:0; }
+
+footer{ color:var(--text-faint); font-size:12px; border-top:1px solid var(--border-soft); padding-top:18px; margin-top:26px; }
+.copyright{ color:var(--text-faint); font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.04em; margin:12px 0 0; }
+
+@media (max-width:640px){
+  .pbmeta{ gap:8px; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <p class="eyebrow">Copperbay v1.0 by Copper Room</p>
+  <h1 id="appTitle" contenteditable="true" spellcheck="false"></h1>
+  <p class="subtitle">One tab per physical patchbay. Label each jack, mark which top/bottom pairs are normalled together, and Export Setup to keep a backup. Edits save to this browser automatically.</p>
+
+  <div class="tabsrow">
+    <div class="tabs" id="tabsBar"></div>
+    <div class="tabtools">
+      <button class="btn small" id="addTabBtn" title="Add a new patchbay">+ Bay</button>
+      <button class="btn small" id="dupTabBtn" title="Duplicate this patchbay">⧉ Duplicate</button>
+    </div>
+  </div>
+
+  <div class="toolbar">
+    <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)">↶ Undo</button>
+    <button class="btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)">↷ Redo</button>
+    <div class="divider"></div>
+    <button class="btn" id="addColBtn">+ Column</button>
+    <input type="number" class="numinput" id="addColCount" min="1" max="48" value="8" title="How many columns to add">
+    <button class="btn" id="addColsBtn">+ Add Columns</button>
+    <div class="spacer"></div>
+    <button class="btn" id="importBtn">Import Setup</button>
+    <input type="file" id="importInput" accept=".json,application/json" hidden>
+    <button class="btn" id="copyBtn">Export Setup</button>
+    <button class="btn" id="pdfBtn" title="A plain, readable point-out sheet for every bay, one page per tab">Export PDF</button>
+    <button class="btn warn" id="resetBtn">Reset Bay</button>
+  </div>
+
+  <div class="pbmeta">
+    <span><span class="pbcount" id="pbColCount">0</span> columns · <span class="pbcount" id="pbPointCount">0</span> points</span>
+    <label>Top row label <input type="text" class="rowlabelinput" id="topRowLabelInput"></label>
+    <label>Bottom row label <input type="text" class="rowlabelinput" id="bottomRowLabelInput"></label>
+  </div>
+
+  <div class="pbscroll" id="pbScroll">
+    <div class="pbgrid" id="pbGrid"></div>
+  </div>
+
+  <p class="pbnoteslabel">Notes</p>
+  <div class="pbnotesgrid" id="pbNotesGrid"></div>
+  <p class="pbnotesfoot"><button class="btn" id="addNoteBtn">+ Add Note</button></p>
+
+  <footer>Rename any tab by clicking its name, or start a new bay with "+ Bay" — each tab keeps its own columns, row labels and notes. Click the line between a column's top and bottom jack to mark it normalled (solid) or isolated (dashed). Reset only clears the bay you're on; other tabs are untouched.</footer>
+  <p class="copyright" id="copyright">Copperbay v1.0 — © <span id="copyrightYear"></span> Copper Room. All rights reserved.</p>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+(function(){
+  "use strict";
+
+  var clamp = function(v,a,b){ return Math.max(a, Math.min(b, v)); };
+  var genId = function(){ return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2,6); };
+  function deepClone(o){ return JSON.parse(JSON.stringify(o)); }
+
+  function makeColumn(fields){
+    return Object.assign({ id:genId(), group:'', top:'', bottom:'', normalled:true }, fields||{});
+  }
+
+  function makeNote(fields){
+    return Object.assign({ heading:'New Note', body:'' }, fields||{});
+  }
+
+  function makeTab(name, fields){
+    return Object.assign({
+      id:genId(), name:name,
+      topRowLabel:'SEND / OUT', bottomRowLabel:'RETURN / IN',
+      notes:[], columns:[]
+    }, fields||{});
+  }
+
+  function blankTab(name, count){
+    var cols = [];
+    for(var i=0;i<(count||24);i++) cols.push(makeColumn());
+    return makeTab(name, { columns:cols });
+  }
+
+  // KEY_APP_OLD is the key the claude.ai version (and v16 of this file)
+  // saved under. It's still read when the new key is empty, so a bay saved
+  // from the same origin carries over; the app only ever writes KEY_APP.
+  var KEY_APP = 'copperbay-v1';
+  var KEY_APP_OLD = 'copperroom-patchbay-planner-v1';
+
+  function normalizeTab(t){
+    if(!Array.isArray(t.columns)) t.columns = [];
+    t.columns.forEach(function(c){
+      if(typeof c.group !== 'string') c.group = '';
+      if(typeof c.top !== 'string') c.top = '';
+      if(typeof c.bottom !== 'string') c.bottom = '';
+      if(typeof c.normalled !== 'boolean') c.normalled = true;
+      if(!c.id) c.id = genId();
+    });
+    if(typeof t.topRowLabel !== 'string' || !t.topRowLabel) t.topRowLabel = 'SEND / OUT';
+    if(typeof t.bottomRowLabel !== 'string' || !t.bottomRowLabel) t.bottomRowLabel = 'RETURN / IN';
+    // Notes used to be one free-text field per tab; now they're a list of
+    // titled cards, same shape as the Signal Chain diagram's own Notes
+    // section. A pre-existing tab (localStorage, an older Export Setup
+    // file, or undo history saved before this change) still has the old
+    // string shape -- fold any non-empty one into a single starter card
+    // rather than silently dropping it, so nobody's existing notes vanish
+    // the first time this loads.
+    if(typeof t.notes === 'string'){
+      t.notes = t.notes.trim() ? [ makeNote({ heading:'Notes', body:t.notes }) ] : [];
+    }
+    if(!Array.isArray(t.notes)) t.notes = [];
+    t.notes.forEach(function(n){
+      if(typeof n.heading !== 'string' || !n.heading.trim()) n.heading = 'Untitled';
+      if(typeof n.body !== 'string') n.body = '';
+    });
+    if(!t.id) t.id = genId();
+    if(typeof t.name !== 'string' || !t.name.trim()) t.name = 'Untitled Bay';
+    return t;
+  }
+
+  function loadApp(){
+    try{
+      var raw = localStorage.getItem(KEY_APP) || localStorage.getItem(KEY_APP_OLD);
+      if(raw){
+        var parsed = JSON.parse(raw);
+        if(parsed && Array.isArray(parsed.tabs) && parsed.tabs.length){
+          parsed.tabs.forEach(normalizeTab);
+          if(typeof parsed.title !== 'string' || !parsed.title.trim()) parsed.title = 'My Patchbay Plan';
+          if(!parsed.tabs.some(function(t){ return t.id===parsed.activeTabId; })) parsed.activeTabId = parsed.tabs[0].id;
+          return parsed;
+        }
+      }
+    }catch(e){}
+    var tabs = [blankTab('Patchbay 1', 24), blankTab('Patchbay 2', 24)];
+    return { title:'My Patchbay Plan', activeTabId: tabs[0].id, tabs: tabs };
+  }
+
+  var app = loadApp();
+  function state(){ return app.tabs.find(function(t){ return t.id===app.activeTabId; }) || app.tabs[0]; }
+  function persistApp(){ try{ localStorage.setItem(KEY_APP, JSON.stringify(app)); }catch(e){} }
+
+  /* ---------- undo / redo (same diff-snapshot approach as the Signal Chain diagram) ---------- */
+  var HISTORY_LIMIT = 100;
+  var historyPast = [], historyFuture = [];
+  var historyBaselineFull = null, historyBaselineKey = null;
+
+  function historyKey(a){ return JSON.stringify({ title:a.title, activeTabId:a.activeTabId, tabs:a.tabs }); }
+
+  function saveState(){
+    var fullSnap = JSON.stringify(app);
+    var key = historyKey(app);
+    if(historyBaselineKey===null){
+      historyBaselineFull = fullSnap; historyBaselineKey = key;
+    } else if(key !== historyBaselineKey){
+      historyPast.push(historyBaselineFull);
+      if(historyPast.length > HISTORY_LIMIT) historyPast.shift();
+      historyFuture.length = 0;
+      historyBaselineFull = fullSnap; historyBaselineKey = key;
+    } else {
+      historyBaselineFull = fullSnap;
+    }
+    persistApp();
+    updateUndoRedoButtons();
+  }
+
+  function applyHistorySnapshot(snapStr){
+    var restored = JSON.parse(snapStr);
+    restored.tabs.forEach(normalizeTab);
+    app.title = restored.title; app.activeTabId = restored.activeTabId; app.tabs = restored.tabs;
+    historyBaselineFull = snapStr; historyBaselineKey = historyKey(app);
+    persistApp();
+    renderAll();
+    updateUndoRedoButtons();
+  }
+
+  function undo(){
+    if(!historyPast.length) return;
+    historyFuture.push(historyBaselineFull);
+    if(historyFuture.length > HISTORY_LIMIT) historyFuture.shift();
+    applyHistorySnapshot(historyPast.pop());
+  }
+  function redo(){
+    if(!historyFuture.length) return;
+    historyPast.push(historyBaselineFull);
+    if(historyPast.length > HISTORY_LIMIT) historyPast.shift();
+    applyHistorySnapshot(historyFuture.pop());
+  }
+  function updateUndoRedoButtons(){
+    undoBtn.disabled = !historyPast.length;
+    redoBtn.disabled = !historyFuture.length;
+  }
+
+  /* ---------- DOM refs ---------- */
+  var appTitleEl = document.getElementById('appTitle');
+  var tabsBar = document.getElementById('tabsBar');
+  var pbGrid = document.getElementById('pbGrid');
+  var pbNotesGrid = document.getElementById('pbNotesGrid');
+  var topRowLabelInput = document.getElementById('topRowLabelInput');
+  var bottomRowLabelInput = document.getElementById('bottomRowLabelInput');
+  var pbColCount = document.getElementById('pbColCount');
+  var pbPointCount = document.getElementById('pbPointCount');
+  var undoBtn = document.getElementById('undoBtn');
+  var redoBtn = document.getElementById('redoBtn');
+
+  function renderTitle(){ appTitleEl.textContent = app.title || 'Untitled Studio'; }
+  appTitleEl.addEventListener('blur', function(){
+    app.title = appTitleEl.textContent.trim() || 'Untitled Studio';
+    appTitleEl.textContent = app.title;
+    saveState();
+  });
+  appTitleEl.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); appTitleEl.blur(); } });
+
+  /* ---------- tabs ---------- */
+  function buildTabsDOM(){
+    tabsBar.innerHTML = '';
+    app.tabs.forEach(function(t){
+      var btn = document.createElement('button');
+      btn.className = 'tab' + (t.id===app.activeTabId ? ' active' : '');
+      btn.dataset.id = t.id;
+
+      var name = document.createElement('span');
+      name.className = 'tab-name';
+      name.contentEditable = 'true';
+      name.spellcheck = false;
+      name.textContent = t.name;
+      btn.appendChild(name);
+
+      if(app.tabs.length > 1){
+        var del = document.createElement('span');
+        del.className = 'tab-del'; del.textContent = '×'; del.title = 'Remove Bay';
+        del.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+        del.addEventListener('click', function(e){ e.stopPropagation(); armTabDelete(del, t.id); });
+        btn.appendChild(del);
+      }
+
+      btn.addEventListener('click', function(){ switchTab(t.id); });
+      name.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      name.addEventListener('blur', function(){
+        t.name = name.textContent.trim() || 'Untitled Bay';
+        name.textContent = t.name;
+        saveState();
+      });
+      name.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); name.blur(); } });
+
+      tabsBar.appendChild(btn);
+    });
+  }
+
+  function armTabDelete(btn, id){
+    if(btn.dataset.armed==='1'){
+      if(app.tabs.length<=1) return;
+      var idx = app.tabs.findIndex(function(t){ return t.id===id; });
+      if(idx<0) return;
+      app.tabs.splice(idx,1);
+      if(app.activeTabId===id) app.activeTabId = app.tabs[Math.max(0, idx-1)].id;
+      renderAll(); saveState();
+    } else {
+      btn.dataset.armed='1'; btn.textContent='✓';
+      setTimeout(function(){ if(btn.dataset.armed==='1'){ btn.dataset.armed='0'; btn.textContent='×'; } }, 3000);
+    }
+  }
+
+  function switchTab(id){
+    if(id === app.activeTabId) return;
+    app.activeTabId = id;
+    renderAll();
+    saveState();
+  }
+
+  document.getElementById('addTabBtn').addEventListener('click', function(){
+    var t = blankTab('New Bay', 24);
+    app.tabs.push(t);
+    app.activeTabId = t.id;
+    renderAll(); saveState();
+  });
+  document.getElementById('dupTabBtn').addEventListener('click', function(){
+    var src = state();
+    var copy = makeTab(src.name + ' Copy', {
+      topRowLabel: src.topRowLabel, bottomRowLabel: src.bottomRowLabel,
+      notes: deepClone(src.notes), columns: deepClone(src.columns)
+    });
+    app.tabs.push(copy);
+    app.activeTabId = copy.id;
+    renderAll(); saveState();
+  });
+
+  /* ---------- grid rendering ---------- */
+  function renderMeta(){
+    var t = state();
+    pbColCount.textContent = t.columns.length;
+    pbPointCount.textContent = t.columns.length * 2;
+    topRowLabelInput.value = t.topRowLabel;
+    bottomRowLabelInput.value = t.bottomRowLabel;
+  }
+  topRowLabelInput.addEventListener('change', function(){
+    state().topRowLabel = topRowLabelInput.value.trim() || 'SEND / OUT';
+    topRowLabelInput.value = state().topRowLabel;
+    buildGridDOM(); saveState();
+  });
+  bottomRowLabelInput.addEventListener('change', function(){
+    state().bottomRowLabel = bottomRowLabelInput.value.trim() || 'RETURN / IN';
+    bottomRowLabelInput.value = state().bottomRowLabel;
+    buildGridDOM(); saveState();
+  });
+
+  function makeEditableCell(className, value, placeholder, rowKey, onCommit){
+    var el = document.createElement('div');
+    el.className = className;
+    el.dataset.row = rowKey;
+    el.contentEditable = 'true';
+    el.spellcheck = false;
+    if(placeholder) el.dataset.placeholder = placeholder;
+    el.textContent = value || '';
+    el.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+    el.addEventListener('blur', function(){
+      var v = el.textContent.trim();
+      el.textContent = v;
+      onCommit(v);
+      // Text length changing can change how many lines this cell wraps to,
+      // which would otherwise only grow THIS column -- every other column's
+      // link/bottom/number would stay put while this one alone shifted down.
+      // Re-sync every row's height across all columns whenever a cell's own
+      // content (and therefore its natural height) might have changed.
+      equalizeRowHeights();
+    });
+    el.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); el.blur(); } });
+    return el;
+  }
+
+  // Each "row" (group / top jack / link / bottom jack / number) is rendered
+  // as an independent element inside its own column's flex box, so plain
+  // CSS gives each column whatever height ITS OWN content needs -- nothing
+  // ties, say, every column's link line to the same vertical position. If
+  // one column's top-jack text wraps to a second line, only that column
+  // grows; its neighbors' link/bottom/number rows stay at the old height,
+  // so the whole row visibly steps out of alignment (this is exactly the
+  // bug João flagged a screenshot of). Fixing this with CSS Grid across the
+  // whole table would work too, but would mean restructuring every cell's
+  // DOM parentage; this instead keeps the existing per-column layout and
+  // just measures + syncs heights after the fact: for each row key, clear
+  // any previous forced height (so natural heights are measured honestly),
+  // find the tallest cell sharing that data-row across every column
+  // (including the sticky row-labels column, which carries the same
+  // data-row values), then force every cell in that row to that max height.
+  // Cheap at this scale (a few dozen cells) and correct regardless of which
+  // column's content changed.
+  var ROW_KEYS = ['group','top','link','bottom','num'];
+  function equalizeRowHeights(){
+    ROW_KEYS.forEach(function(rowKey){
+      var els = pbGrid.querySelectorAll('[data-row="'+rowKey+'"]');
+      if(!els.length) return;
+      els.forEach(function(el){ el.style.height = ''; });
+      var max = 0;
+      els.forEach(function(el){ max = Math.max(max, el.getBoundingClientRect().height); });
+      els.forEach(function(el){ el.style.height = max+'px'; });
+    });
+  }
+
+  function buildRowLabelsColumn(){
+    var t = state();
+    var col = document.createElement('div');
+    col.className = 'pbrowlabels';
+
+    var groupSpacer = document.createElement('div');
+    groupSpacer.className = 'pbgroup';
+    groupSpacer.dataset.row = 'group';
+    groupSpacer.style.visibility = 'hidden';
+    groupSpacer.textContent = 'group';
+    col.appendChild(groupSpacer);
+
+    var topLabel = document.createElement('div');
+    topLabel.className = 'rowlabel top';
+    topLabel.dataset.row = 'top';
+    topLabel.textContent = t.topRowLabel;
+    col.appendChild(topLabel);
+
+    var link = document.createElement('div');
+    link.className = 'pblink';
+    link.dataset.row = 'link';
+    var span = document.createElement('span');
+    span.textContent = 'NORM';
+    link.appendChild(span);
+    col.appendChild(link);
+
+    var bottomLabel = document.createElement('div');
+    bottomLabel.className = 'rowlabel';
+    bottomLabel.dataset.row = 'bottom';
+    bottomLabel.textContent = t.bottomRowLabel;
+    col.appendChild(bottomLabel);
+
+    var numSpacer = document.createElement('div');
+    numSpacer.className = 'pbnum';
+    numSpacer.dataset.row = 'num';
+    numSpacer.style.visibility = 'hidden';
+    numSpacer.textContent = '0';
+    col.appendChild(numSpacer);
+
+    return col;
+  }
+
+  function buildColumnEl(c, idx){
+    var el = document.createElement('div');
+    el.className = 'pbcol';
+    el.dataset.id = c.id;
+
+    var controls = document.createElement('div');
+    controls.className = 'pbcol-controls';
+    var dup = document.createElement('button');
+    dup.type = 'button'; dup.textContent = '⧉'; dup.title = 'duplicate column';
+    dup.addEventListener('click', function(e){
+      e.stopPropagation();
+      var copy = deepClone(c); copy.id = genId();
+      var at = state().columns.indexOf(c) + 1;
+      state().columns.splice(at, 0, copy);
+      buildGridDOM(); renderMeta(); saveState();
+    });
+    var del = document.createElement('button');
+    del.type = 'button'; del.className = 'del'; del.textContent = '×'; del.title = 'delete column';
+    del.addEventListener('click', function(e){
+      e.stopPropagation();
+      if(del.dataset.armed==='1'){
+        state().columns = state().columns.filter(function(x){ return x.id!==c.id; });
+        buildGridDOM(); renderMeta(); saveState();
+      } else {
+        del.dataset.armed='1'; del.textContent='✓';
+        setTimeout(function(){ if(del.dataset.armed==='1'){ del.dataset.armed='0'; del.textContent='×'; } }, 3000);
+      }
+    });
+    controls.appendChild(dup); controls.appendChild(del);
+    el.appendChild(controls);
+
+    var group = makeEditableCell('pbgroup', c.group, 'group', 'group', function(v){ c.group = v; saveState(); });
+    el.appendChild(group);
+
+    var top = makeEditableCell('pbjack top', c.top, '—', 'top', function(v){ c.top = v; saveState(); });
+    el.appendChild(top);
+
+    var link = document.createElement('div');
+    link.className = 'pblink' + (c.normalled ? ' normalled' : '');
+    link.dataset.row = 'link';
+    link.title = c.normalled ? 'Normalled — click to mark as isolated' : 'Isolated — click to mark as normalled';
+    var i = document.createElement('i');
+    link.appendChild(i);
+    link.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+    link.addEventListener('click', function(){
+      c.normalled = !c.normalled;
+      link.classList.toggle('normalled', c.normalled);
+      link.title = c.normalled ? 'Normalled — click to mark as isolated' : 'Isolated — click to mark as normalled';
+      saveState();
+    });
+    el.appendChild(link);
+
+    var bottom = makeEditableCell('pbjack bottom', c.bottom, '—', 'bottom', function(v){ c.bottom = v; saveState(); });
+    el.appendChild(bottom);
+
+    var num = document.createElement('div');
+    num.className = 'pbnum';
+    num.dataset.row = 'num';
+    num.textContent = String(idx+1);
+    el.appendChild(num);
+
+    return el;
+  }
+
+  function buildGridDOM(){
+    pbGrid.innerHTML = '';
+    pbGrid.appendChild(buildRowLabelsColumn());
+    state().columns.forEach(function(c, idx){
+      pbGrid.appendChild(buildColumnEl(c, idx));
+    });
+    equalizeRowHeights();
+  }
+
+  /* ---------- add columns ---------- */
+  document.getElementById('addColBtn').addEventListener('click', function(){
+    state().columns.push(makeColumn());
+    buildGridDOM(); renderMeta(); saveState();
+  });
+  document.getElementById('addColsBtn').addEventListener('click', function(){
+    var input = document.getElementById('addColCount');
+    var n = Math.max(1, Math.min(48, parseInt(input.value, 10) || 1));
+    for(var i=0;i<n;i++) state().columns.push(makeColumn());
+    buildGridDOM(); renderMeta(); saveState();
+  });
+
+  /* ---------- notes ----------
+     Multiple titled cards, same pattern as the Signal Chain diagram's own
+     Notes section (heading + body + delete), rather than one shared
+     free-text box -- each card is its own thought and can be added,
+     retitled or removed independently. */
+  function armNoteDelete(btn, note){
+    if(btn.dataset.armed==='1'){
+      state().notes = state().notes.filter(function(n){ return n!==note; });
+      buildNotesDOM(); saveState();
+    } else {
+      btn.dataset.armed='1'; btn.textContent='✓';
+      setTimeout(function(){ if(btn.dataset.armed==='1'){ btn.dataset.armed='0'; btn.textContent='×'; } }, 3000);
+    }
+  }
+
+  function buildNotesDOM(){
+    pbNotesGrid.innerHTML = '';
+    var notes = state().notes || [];
+    if(!notes.length){
+      var empty = document.createElement('p');
+      empty.className = 'pbnotesempty';
+      empty.textContent = 'No notes on this bay yet — use "+ Add Note" for anything still undecided or worth flagging.';
+      pbNotesGrid.appendChild(empty);
+      return;
+    }
+    notes.forEach(function(note){
+      var card = document.createElement('div');
+      card.className = 'pbnotecard';
+
+      var del = document.createElement('button');
+      del.className = 'pbnotecard-del'; del.type = 'button'; del.textContent = '×'; del.title = 'delete note';
+      del.addEventListener('click', function(e){ e.stopPropagation(); armNoteDelete(del, note); });
+
+      var heading = document.createElement('div');
+      heading.className = 'pbnotecard-heading';
+      heading.contentEditable = 'true'; heading.spellcheck = false;
+      heading.textContent = note.heading || '';
+      heading.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      heading.addEventListener('blur', function(){
+        note.heading = heading.textContent.trim() || 'Untitled';
+        heading.textContent = note.heading;
+        saveState();
+      });
+      heading.addEventListener('keydown', function(e){ if(e.key==='Enter'){ e.preventDefault(); heading.blur(); } });
+
+      var body = document.createElement('div');
+      body.className = 'pbnotecard-body';
+      body.contentEditable = 'true'; body.spellcheck = false;
+      body.textContent = note.body || '';
+      body.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+      body.addEventListener('blur', function(){
+        note.body = body.innerText.replace(/\n+$/,'');
+        saveState();
+      });
+
+      card.appendChild(del); card.appendChild(heading); card.appendChild(body);
+      pbNotesGrid.appendChild(card);
+    });
+  }
+
+  document.getElementById('addNoteBtn').addEventListener('click', function(){
+    state().notes.push(makeNote());
+    buildNotesDOM(); saveState();
+    var headings = pbNotesGrid.querySelectorAll('.pbnotecard-heading');
+    var last = headings[headings.length-1];
+    if(last){
+      var range = document.createRange();
+      range.selectNodeContents(last);
+      var sel = window.getSelection();
+      sel.removeAllRanges(); sel.addRange(range);
+      last.focus();
+    }
+  });
+
+  /* ---------- reset ---------- */
+  var resetBtn = document.getElementById('resetBtn');
+  resetBtn.addEventListener('click', function(){
+    if(resetBtn.dataset.armed==='1'){
+      var t = state();
+      var blank = blankTab(t.name, 24);
+      t.columns = blank.columns; t.topRowLabel = blank.topRowLabel; t.bottomRowLabel = blank.bottomRowLabel; t.notes = [];
+      renderAll(); saveState();
+      resetBtn.textContent = 'Reset Bay';
+      resetBtn.dataset.armed = '0';
+    } else {
+      resetBtn.dataset.armed='1'; resetBtn.textContent='Click Again To Confirm';
+      setTimeout(function(){ if(resetBtn.dataset.armed==='1'){ resetBtn.dataset.armed='0'; resetBtn.textContent='Reset Bay'; } }, 3000);
+    }
+  });
+
+  /* ---------- import / export (same pattern as the Signal Chain diagram) ---------- */
+  var copyBtn = document.getElementById('copyBtn');
+  var importBtn = document.getElementById('importBtn');
+  var importInput = document.getElementById('importInput');
+
+  function slugify(s){
+    return (s||'').trim().toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/(^-+|-+$)/g,'') || 'patchbay';
+  }
+  function suggestedFilename(){ return 'copperbay-v1-' + slugify(state().name) + '.json'; }
+  function flash(el, text, revertText, ms){
+    el.textContent = text;
+    setTimeout(function(){ el.textContent = revertText; }, ms || 1700);
+  }
+  function getDownloadsCap(){
+    return new Promise(function(resolve){
+      try{
+        if(!window.claude || typeof window.claude.use !== 'function'){ resolve({ok:false}); return; }
+        window.claude.use('downloads').then(function(d){
+          resolve(d ? {ok:true, cap:d} : {ok:false});
+        }).catch(function(){ resolve({ok:false}); });
+      }catch(e){ resolve({ok:false}); }
+    });
+  }
+  function clipboardFallback(text, tag){
+    var suffix = tag ? (' [' + tag + ']') : '';
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text)
+        .then(function(){ flash(copyBtn, 'Copied' + suffix, 'Export Setup', 3200); })
+        .catch(function(){ flash(copyBtn, 'Export Failed' + suffix, 'Export Setup', 3200); });
+    } else {
+      flash(copyBtn, 'Export Failed' + suffix, 'Export Setup', 3200);
+    }
+  }
+  function triggerBrowserDownload(text, filename){
+    try{
+      var blob = new Blob([text], {type:'application/json'});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+      return true;
+    }catch(e){ return false; }
+  }
+  copyBtn.addEventListener('click', function(){
+    var text = JSON.stringify(state(), null, 2);
+    var filename = suggestedFilename();
+    function browserDownloadOrClipboard(){
+      if(triggerBrowserDownload(text, filename)) flash(copyBtn, 'Downloaded', 'Export Setup', 1800);
+      else clipboardFallback(text, 'download-blocked');
+    }
+    flash(copyBtn, 'Exporting…', 'Export Setup', 6000);
+    getDownloadsCap().then(function(result){
+      if(!result.ok){ browserDownloadOrClipboard(); return; }
+      var blob = new Blob([text], {type:'application/json'});
+      result.cap.save({filename:filename, data:blob}).then(function(res){
+        flash(copyBtn, res.status==='saved' ? 'Saved' : 'Sent', 'Export Setup', 1800);
+      }).catch(function(err){
+        var code = err && err.code;
+        if(code==='declined'){ flash(copyBtn, 'Cancelled', 'Export Setup', 1500); return; }
+        if(code==='rate_limited'){ flash(copyBtn, 'Busy, Try Again', 'Export Setup', 1800); return; }
+        browserDownloadOrClipboard();
+      });
+    });
+  });
+
+  importBtn.addEventListener('click', function(){ importInput.click(); });
+  importInput.addEventListener('change', function(){
+    var file = importInput.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(String(reader.result));
+        if(!data || !Array.isArray(data.columns)) throw new Error('shape');
+        var t = state();
+        t.columns = data.columns;
+        t.topRowLabel = typeof data.topRowLabel === 'string' ? data.topRowLabel : 'SEND / OUT';
+        t.bottomRowLabel = typeof data.bottomRowLabel === 'string' ? data.bottomRowLabel : 'RETURN / IN';
+        // Whatever shape data.notes is in (the new card array, an older
+        // export's single string, or missing entirely) -- normalizeTab()
+        // below handles all of it, same migration path a stored tab goes
+        // through on load.
+        t.notes = data.notes;
+        if(typeof data.name === 'string' && data.name.trim()) t.name = data.name.trim();
+        normalizeTab(t);
+        renderAll(); saveState();
+        flash(importBtn, 'Imported', 'Import Setup');
+      }catch(e){
+        flash(importBtn, 'Invalid File', 'Import Setup', 2000);
+      }
+      importInput.value = '';
+    };
+    reader.onerror = function(){ flash(importBtn, 'Read Failed', 'Import Setup', 2000); importInput.value = ''; };
+    reader.readAsText(file);
+  });
+
+  /* ---------- printable PDF export ----------
+     A plain, readable point-out sheet covering EVERY tab (v14: was current-
+     tab-only through v13) -- one page per bay whenever a bay's columns fit
+     on one page at all (same fit-to-one-page logic as before, just run once
+     per tab instead of once for the active tab), each page listing its own
+     columns' number, group, top-row label, bottom-row label and normalled
+     state -- a manifest you'd staple next to the rack, not a print-ready
+     label. Built on
+     jsPDF's long-stable core text/shape API (text/line/rect/splitTextToSize)
+     rather than a table plugin: this file has no way to verify a second
+     CDN-loaded library's exact behavior against a live network from inside
+     this build environment, so the smaller, steadier surface is the safer
+     bet, verified here by stubbing window.jspdf and checking the call
+     sequence rather than the real rendered PDF (see the project's testing
+     notes). */
+  var pdfBtn = document.getElementById('pdfBtn');
+
+  // The standard PDF fonts jsPDF ships (Helvetica et al.) use WinAnsiEncoding
+  // (~Windows-1252) -- plenty for Portuguese accents, curly quotes and en/em
+  // dashes, but NOT for the right-arrow (→) that jack labels and notes
+  // often use on screen. Left un-swapped, that glyph silently prints as
+  // garbage or a missing-character box, so this runs on every string drawn
+  // into the PDF.
+  function pdfSafe(s){
+    return String(s==null ? '' : s).replace(/[→➜➔]/g,'->').replace(/[←]/g,'<-');
+  }
+
+  function triggerBlobDownload(blob, filename){
+    try{
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = filename; a.style.display = 'none';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+      return true;
+    }catch(e){ return false; }
+  }
+
+  function buildPatchbayPdf(tabs){
+    var jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+    if(!jsPDFCtor) return null;
+    var doc = new jsPDFCtor({ unit:'pt', format:'a4', orientation:'landscape' });
+
+    var pageW = doc.internal.pageSize.getWidth();
+    var pageH = doc.internal.pageSize.getHeight();
+    var marginX = 34, marginTop = 30;
+    var usableW = pageW - marginX*2;
+
+    /* Same dark palette as the on-screen tool (this file's own CSS custom
+       properties, copied as RGB triples) -- landscape, laid out as the
+       same group/top/link/bottom/# column cards the app itself draws, so
+       this reads as a snapshot of the tool rather than a generic table.
+       jsPDF's standard 14 fonts are Helvetica/Times/Courier only (no
+       embedding IBM Plex Mono / Big Shoulders Display without shipping
+       font files, which this sandbox can't fetch to verify); Helvetica
+       throughout (see drawHeader()) stands in for the app's own sans-first
+       type system, with setCharSpace tracking mirroring the app's own CSS
+       letter-spacing values on the elements that use them. A dark
+       background costs more ink if physically
+       printed -- this sheet is meant to be viewed/shared as a document,
+       the same way the app itself is dark; a light print-friendly variant
+       is a separate option if that's ever wanted. */
+    var C = {
+      bg:[28,25,22], surface:[38,34,32], borderCol:[74,64,56], borderSoft:[58,51,46],
+      text:[238,230,217], textDim:[168,154,137], textFaint:[125,113,102],
+      accent:[224,152,63]
+    };
+    function fillC(c){ doc.setFillColor(c[0],c[1],c[2]); }
+    function strokeC(c){ doc.setDrawColor(c[0],c[1],c[2]); }
+    function inkC(c){ doc.setTextColor(c[0],c[1],c[2]); }
+    function safeDash(pattern){
+      // setLineDashPattern is standard jsPDF, but this build can't verify
+      // it against a live copy of the exact pinned version -- degrade to
+      // a plain solid line rather than fail the whole export if it's ever
+      // missing.
+      if(typeof doc.setLineDashPattern === 'function') doc.setLineDashPattern(pattern, 0);
+    }
+    // Vertical centering-in-a-box: rather than hand-tuning a baseline
+    // offset constant (v9's `lineH*0.32` guess didn't hold up once row
+    // heights got tall relative to the shrunk font -- João's screenshot
+    // showed text sitting high with a big gap below), use jsPDF's own
+    // 'middle' baseline mode, which centers against the CURRENT font's
+    // real ascent/descent metrics instead of an approximation. This
+    // returns the y to pass alongside {baseline:'middle'} for one line
+    // within a lineCount-line block centered in [boxY, boxY+boxH].
+    function lineMidY(lineIndex, lineCount, boxY, boxH, lineH){
+      var blockH = lineCount*lineH;
+      var blockTop = boxY + (boxH-blockH)/2;
+      return blockTop + lineIndex*lineH + lineH/2;
+    }
+    // Centers text on cx by measuring its own real width and shifting the
+    // draw origin, rather than relying on jsPDF's {align:'center'} option
+    // -- João reported off-center text in v8's card grid, and this is a
+    // more explicit, directly-verifiable way to get the same result
+    // (falls back to align:'center' only if getTextWidth is ever missing).
+    // `baseline` ('middle' or 'top') is passed straight through to jsPDF.
+    function centerText(text, cx, y, baseline){
+      var opts = { baseline: baseline || 'alphabetic' };
+      if(typeof doc.getTextWidth === 'function'){
+        doc.text(text, cx - doc.getTextWidth(text)/2, y, opts);
+      } else {
+        opts.align = 'center';
+        doc.text(text, cx, y, opts);
+      }
+    }
+
+    function paintPage(){
+      fillC(C.bg);
+      doc.rect(0, 0, pageW, pageH, 'F');
+    }
+
+    // Row-labels rail mirrors .pbrowlabels: group / top-row-label / NORM /
+    // bottom-row-label / # -- the same five-row rhythm as every data
+    // column, holding labels instead of values, repeated on every page.
+    // Geometry-only constants (page size, margins, rail width) don't
+    // depend on which tab is being drawn, so they live here, outside the
+    // per-tab loop below.
+    var railW = 60, gap = 4;
+    var gridW = usableW - railW - gap;
+
+    // João wants a whole bay inline on one sheet rather than split across
+    // several pages, even if that makes the columns small -- this is
+    // vector text in a PDF, so shrinking it doesn't cost sharpness, only
+    // physical size on the page (zooming in a PDF viewer stays crisp).
+    // So: fit every column of EACH tab on its own one page whenever that's
+    // possible at all (v14: every tab now gets exported, one after another
+    // in the same document -- was current-tab-only through v13), and only
+    // fall back to that one tab spilling onto more pages once a single
+    // page would squeeze its columns narrower than ABS_MIN_COLW -- the
+    // point where the link line and card borders start visually colliding
+    // regardless of zoom. TARGET_COL_W is the comfortable, "designed at"
+    // width; actual column width almost always ends up smaller than that
+    // once a whole real bay is forced onto one page, and drawColumn scales
+    // its own font sizes down to match (see `scale` in the page loop
+    // below) rather than letting text overflow a card that's shrunk out
+    // from under it.
+    var TARGET_COL_W = 76;
+    var ABS_MIN_COLW = 10;
+
+    // The app's own title block is eyebrow tagline (static markup, read
+    // live so this never drifts from the real copy) + big project title
+    // (app.title) -- read once, reused on every page's header across every
+    // tab (app.title is shared; only the bay-name chip below it changes
+    // per tab).
+    var eyebrowEl = document.querySelector('.eyebrow');
+    var eyebrowText = pdfSafe(eyebrowEl ? eyebrowEl.textContent : 'Copperbay v1.0 by Copper Room');
+
+    var isFirstPageOverall = true;
+
+    tabs.forEach(function(tab){
+    var cols = tab.columns || [];
+    var totalCols = cols.length || 1;
+    var colWIfOnePage = (gridW - gap*(totalCols-1)) / totalCols;
+    var colsPerPage = (colWIfOnePage >= ABS_MIN_COLW)
+      ? totalCols
+      : Math.max(1, Math.floor((gridW + gap) / (ABS_MIN_COLW + gap)));
+
+    var pages = [];
+    for(var i=0; i<cols.length; i+=colsPerPage){ pages.push(cols.slice(i, i+colsPerPage)); }
+    if(pages.length===0) pages.push([]);
+
+    function drawHeader(){
+      // jsPDF's standard 14 fonts are Helvetica/Times/Courier only -- no
+      // embedding IBM Plex Mono/Sans or Big Shoulders Display without
+      // shipping actual font files, which would mean either a live fetch
+      // this sandbox has no way to verify reaches its target, or inlining
+      // a large font binary neither of which this build can confirm looks
+      // right. Helvetica throughout (rather than Courier for the small
+      // labels) reads as a plain, clean grotesk closer in spirit to the
+      // app's own sans-first type system than Courier's typewriter serifs
+      // did; setCharSpace mirrors the app's own CSS letter-spacing values
+      // on the elements that use them, which costs nothing to verify
+      // structurally and doesn't depend on any font actually loading.
+      var y = marginTop;
+      doc.setFont('helvetica','bold'); doc.setFontSize(8.5); doc.setCharSpace(8.5*0.12);
+      inkC(C.accent);
+      doc.text(eyebrowText.toUpperCase(), marginX, y);
+      y += 24;
+      doc.setFont('helvetica','bold'); doc.setFontSize(26); doc.setCharSpace(0);
+      inkC(C.text);
+      doc.text(pdfSafe(app.title || 'My Patchbay Plan').toUpperCase(), marginX, y);
+      y += 18;
+      doc.setFont('helvetica','bold'); doc.setFontSize(10); doc.setCharSpace(10*0.04);
+      inkC(C.accent);
+      doc.text(pdfSafe(tab.name).toUpperCase(), marginX, y);
+      doc.setCharSpace(0);
+      y += 16;
+      return y;
+    }
+
+    // Notes render once, below the finished grid on the LAST page --
+    // João asked for these under the patchbay rather than above it. Notes
+    // are now a list of titled cards (matching the on-screen grid, and the
+    // Signal Chain diagram's own Notes section) rather than one shared
+    // free-text block, so each note draws as its own bordered card: an
+    // accent-colored heading line, then its body wrapped to the page width.
+    // A blank card (no heading typed AND no body) is skipped entirely --
+    // "+ Add Note" starts one at 'New Note'/empty, and printing an empty
+    // box for a card nobody's filled in yet would just be noise.
+    function drawNotes(y){
+      var notes = (tab.notes || []).filter(function(n){
+        return (n.heading && n.heading.trim() && n.heading.trim() !== 'New Note') || (n.body && n.body.trim());
+      });
+      if(!notes.length) return y;
+      var padX = 10, headSize = 8, bodySize = 8.5, bodyLineH = 11;
+      // headH is the heading's own row height (text vertically centered
+      // within it, same as before); dividerGap/bodyTopPad are new (v15) --
+      // João asked for a visible break between the title and the body
+      // text, since the body previously started flush against the
+      // heading with no separation at all. A thin rule sits halfway
+      // through dividerGap, then bodyTopPad adds further breathing room
+      // before the first body line.
+      var headH = 20, dividerGap = 6, bodyTopPad = 8;
+      var curY = y;
+      notes.forEach(function(note){
+        doc.setFont('helvetica','normal'); doc.setFontSize(bodySize); doc.setCharSpace(0);
+        var bodyLines = (note.body && note.body.trim()) ? doc.splitTextToSize(pdfSafe(note.body), usableW - padX*2) : [];
+        var bodyBlockH = bodyLines.length ? (dividerGap + bodyTopPad + bodyLines.length*bodyLineH) : 0;
+        var boxH = headH + bodyBlockH + 6;
+        fillC(C.surface); strokeC(C.borderSoft); doc.setLineWidth(0.75);
+        doc.rect(marginX, curY, usableW, boxH, 'FD');
+        doc.setFont('helvetica','bold'); doc.setFontSize(headSize); doc.setCharSpace(headSize*0.06); inkC(C.accent);
+        doc.text(pdfSafe(note.heading || 'Untitled').toUpperCase(), marginX+padX, curY+headH/2, { baseline:'middle' });
+        doc.setCharSpace(0);
+        if(bodyLines.length){
+          var dividerY = curY + headH + dividerGap/2;
+          doc.setLineWidth(0.5); strokeC(C.borderSoft);
+          doc.line(marginX+padX, dividerY, marginX+usableW-padX, dividerY);
+          doc.setFont('helvetica','normal'); doc.setFontSize(bodySize); inkC(C.text);
+          var bodyStartY = curY + headH + dividerGap + bodyTopPad;
+          bodyLines.forEach(function(line, li){ doc.text(line, marginX+padX, bodyStartY+li*bodyLineH); });
+        }
+        curY += boxH + 8;
+      });
+      return curY;
+    }
+
+    // Footer: the same Copperbay / Copper Room notice as the page footer,
+    // on every page. The year is read live so it stays correct whenever
+    // this is exported.
+    function drawFooter(){
+      var stamp = 'Copperbay v1.0 — © ' + new Date().getFullYear() + ' Copper Room. All rights reserved.';
+      doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setCharSpace(0);
+      inkC(C.textFaint);
+      centerText(stamp, pageW/2, pageH - 16, 'alphabetic');
+    }
+
+    function drawRail(x, gridTop, rowY){
+      doc.setLineWidth(0.75); strokeC(C.borderSoft);
+      doc.line(x+railW, gridTop, x+railW, rowY.pageBottom);
+
+      doc.setFont('helvetica','normal');
+
+      // GROUP / # are simple top-anchored labels, same as the group/number
+      // text they sit beside (mirrors .pbgroup/.pbnum's plain block flow).
+      doc.setFontSize(7); doc.setCharSpace(7*0.02); inkC(C.textDim);
+      doc.text('GROUP', x, rowY.group, { baseline:'top' });
+
+      // SEND/OUT, NORM, RETURN/IN sit beside boxes that ARE vertically
+      // centered (the jack cards, the link tick) so these are centered
+      // against the same band using jsPDF's real font-metrics-based
+      // 'middle' baseline, not a hand-tuned offset.
+      doc.setFontSize(7.5); doc.setCharSpace(7.5*0.03); inkC(C.textDim);
+      doc.text(pdfSafe(tab.topRowLabel).toUpperCase(), x, rowY.top + rowY.topH/2, { baseline:'middle' });
+
+      doc.setFontSize(6.5); doc.setCharSpace(6.5*0.06); inkC(C.textFaint);
+      doc.text('NORM', x, rowY.link + rowY.linkH/2, { baseline:'middle' });
+
+      doc.setFontSize(7.5); doc.setCharSpace(7.5*0.03); inkC(C.textDim);
+      doc.text(pdfSafe(tab.bottomRowLabel).toUpperCase(), x, rowY.bottom + rowY.bottomH/2, { baseline:'middle' });
+
+      doc.setFontSize(7); doc.setCharSpace(0); inkC(C.textFaint);
+      doc.text('#', x, rowY.num, { baseline:'top' });
+    }
+
+    function drawColumn(x, w, c, idx, rowY, fx){
+      // fx carries this page's scaled font sizes/line-heights/padding (see
+      // the page loop below) so measurement and drawing always agree.
+      // group label -- top-anchored, no flex-centering (mirrors .pbgroup's
+      // plain block-flow text on screen)
+      if(c.group && c.group.trim()){
+        doc.setFont('helvetica','normal'); doc.setFontSize(fx.groupSize); doc.setCharSpace(fx.groupSize*0.02); inkC(C.textDim);
+        var gl = doc.splitTextToSize(pdfSafe(c.group), w-fx.padGroup);
+        gl.forEach(function(line, li){ centerText(line, x+w/2, rowY.group+li*fx.groupLineH, 'top'); });
+      }
+
+      // top jack card
+      fillC(C.surface); strokeC(C.borderCol); doc.setLineWidth(fx.cardLineW);
+      doc.rect(x, rowY.top, w, rowY.topH, 'FD');
+      doc.setFont('helvetica','bold'); doc.setFontSize(fx.jackSize); doc.setCharSpace(0); inkC(C.text);
+      var tl = doc.splitTextToSize(pdfSafe(c.top) || '—', w-fx.padJack);
+      tl.forEach(function(line, li){ centerText(line, x+w/2, lineMidY(li, tl.length, rowY.top, rowY.topH, fx.jackLineH), 'middle'); });
+
+      // link -- solid accent when normalled, faint dashed when isolated
+      // (same visual convention as .pblink on screen)
+      var lx = x + w/2;
+      if(c.normalled){
+        strokeC(C.accent); doc.setLineWidth(fx.linkWNormalled); safeDash([]);
+      } else {
+        strokeC(C.textFaint); doc.setLineWidth(fx.linkWIsolated); safeDash([2,1.5]);
+      }
+      doc.line(lx, rowY.link+2, lx, rowY.link+rowY.linkH-2);
+      safeDash([]);
+
+      // bottom jack card
+      fillC(C.surface); strokeC(C.borderCol); doc.setLineWidth(fx.cardLineW);
+      doc.rect(x, rowY.bottom, w, rowY.bottomH, 'FD');
+      doc.setFont('helvetica','bold'); doc.setFontSize(fx.jackSize); doc.setCharSpace(0); inkC(C.text);
+      var bl = doc.splitTextToSize(pdfSafe(c.bottom) || '—', w-fx.padJack);
+      bl.forEach(function(line, li){ centerText(line, x+w/2, lineMidY(li, bl.length, rowY.bottom, rowY.bottomH, fx.jackLineH), 'middle'); });
+
+      // index number
+      doc.setFont('helvetica','normal'); doc.setFontSize(fx.numSize); doc.setCharSpace(0); inkC(C.textFaint);
+      centerText(String(idx+1), x+w/2, rowY.num, 'top');
+    }
+
+    pages.forEach(function(pageCols, pageIdx){
+      if(!isFirstPageOverall) doc.addPage();
+      isFirstPageOverall = false;
+      paintPage();
+      var gridTop = drawHeader();
+
+      var n = pageCols.length || 1;
+      var colW = (gridW - gap*(n-1)) / n;
+
+      // Font sizes/line-heights/padding/stroke widths all scale down
+      // together once a whole bay's columns end up narrower than the
+      // comfortable TARGET_COL_W design width (clamped so a page with
+      // FEWER columns than that never scales fonts up past their designed
+      // size -- extra room there just becomes padding, not bigger text).
+      var scale = clamp(colW / TARGET_COL_W, 0.32, 1);
+      var fx = {
+        groupSize: 7*scale, groupLineH: Math.max(6, 8*scale),
+        jackSize: 8*scale, jackLineH: Math.max(6.5, 9*scale),
+        numSize: Math.max(5, 7*scale),
+        padGroup: Math.max(2, 6*scale), padJack: Math.max(2, 8*scale),
+        cardLineW: Math.max(0.5, 1*scale),
+        linkWNormalled: Math.max(0.75, 1.75*scale),
+        linkWIsolated: Math.max(0.6, 1.25*scale)
+      };
+
+      // Per-page reflow: measure how many lines THIS page's own group/top/
+      // bottom text need at this page's column width and font scale, then
+      // size every row on this page to the tallest one -- the print
+      // equivalent of equalizeRowHeights() on screen (which equalizes
+      // across the whole grid at once; here each printed page is its own
+      // grid).
+      doc.setFont('helvetica','normal'); doc.setFontSize(fx.groupSize);
+      var maxGroupLines = 0;
+      pageCols.forEach(function(c){
+        if(c.group && c.group.trim()) maxGroupLines = Math.max(maxGroupLines, doc.splitTextToSize(pdfSafe(c.group), colW-fx.padGroup).length);
+      });
+      doc.setFont('helvetica','bold'); doc.setFontSize(fx.jackSize);
+      var maxTopLines = 1, maxBottomLines = 1;
+      pageCols.forEach(function(c){
+        maxTopLines = Math.max(maxTopLines, doc.splitTextToSize(pdfSafe(c.top)||'—', colW-fx.padJack).length);
+        maxBottomLines = Math.max(maxBottomLines, doc.splitTextToSize(pdfSafe(c.bottom)||'—', colW-fx.padJack).length);
+      });
+
+      var rowY = {};
+      rowY.group = gridTop;
+      rowY.groupH = maxGroupLines>0 ? (maxGroupLines*fx.groupLineH + 8*scale) : 10*scale;
+      rowY.top = rowY.group + rowY.groupH;
+      rowY.topH = Math.max(26*scale, maxTopLines*fx.jackLineH + 10*scale);
+      rowY.link = rowY.top + rowY.topH;
+      rowY.linkH = Math.max(10, 15*scale);
+      rowY.bottom = rowY.link + rowY.linkH;
+      rowY.bottomH = Math.max(26*scale, maxBottomLines*fx.jackLineH + 10*scale);
+      rowY.num = rowY.bottom + rowY.bottomH;
+      rowY.numH = Math.max(9, 13*scale);
+      rowY.pageBottom = rowY.num + rowY.numH;
+
+      drawRail(marginX, gridTop, rowY);
+
+      pageCols.forEach(function(c, i){
+        var x = marginX + railW + gap + i*(colW+gap);
+        var idx = pageIdx*colsPerPage + i;
+        drawColumn(x, colW, c, idx, rowY, fx);
+      });
+
+      if(pageIdx === pages.length-1){
+        drawNotes(rowY.pageBottom + 22);
+      }
+
+      drawFooter();
+    });
+    }); // end tabs.forEach
+
+    return doc;
+  }
+
+  pdfBtn.addEventListener('click', function(){
+    if(!(window.jspdf && window.jspdf.jsPDF)){
+      flash(pdfBtn, 'PDF Unavailable', 'Export PDF', 2400);
+      return;
+    }
+    flash(pdfBtn, 'Building…', 'Export PDF', 8000);
+    var doc;
+    try{
+      doc = buildPatchbayPdf(app.tabs);
+    }catch(e){
+      flash(pdfBtn, 'PDF Failed', 'Export PDF', 2400);
+      return;
+    }
+    if(!doc){ flash(pdfBtn, 'PDF Unavailable', 'Export PDF', 2400); return; }
+    var blob = doc.output('blob');
+    var filename = 'copperbay-v1-' + slugify(app.title || 'My Patchbay Plan') + '.pdf';
+    function browserDownloadOrClipboard(){
+      if(triggerBlobDownload(blob, filename)) flash(pdfBtn, 'Downloaded', 'Export PDF', 1800);
+      else flash(pdfBtn, 'Download Blocked', 'Export PDF', 2400);
+    }
+    getDownloadsCap().then(function(result){
+      if(!result.ok){ browserDownloadOrClipboard(); return; }
+      result.cap.save({filename:filename, data:blob}).then(function(res){
+        flash(pdfBtn, res.status==='saved' ? 'Saved' : 'Sent', 'Export PDF', 1800);
+      }).catch(function(err){
+        var code = err && err.code;
+        if(code==='declined'){ flash(pdfBtn, 'Cancelled', 'Export PDF', 1500); return; }
+        if(code==='rate_limited'){ flash(pdfBtn, 'Busy, Try Again', 'Export PDF', 1800); return; }
+        browserDownloadOrClipboard();
+      });
+    });
+  });
+
+  /* ---------- undo/redo wiring ---------- */
+  undoBtn.addEventListener('click', undo);
+  redoBtn.addEventListener('click', redo);
+  document.addEventListener('keydown', function(e){
+    if(!(e.ctrlKey || e.metaKey)) return;
+    var key = e.key.toLowerCase();
+    if(key!=='z' && key!=='y') return;
+    var el = document.activeElement;
+    var isEditing = el && (el.isContentEditable || el.tagName==='INPUT' || el.tagName==='TEXTAREA');
+    if(isEditing) return;
+    if(key==='y' || (key==='z' && e.shiftKey)){ e.preventDefault(); redo(); }
+    else { e.preventDefault(); undo(); }
+  });
+
+  /* ---------- full re-render (tab switch, undo/redo, import, delete) ---------- */
+  function renderAll(){
+    buildTabsDOM();
+    renderMeta();
+    buildGridDOM();
+    buildNotesDOM();
+  }
+
+  /* ---------- init ---------- */
+  document.getElementById('copyrightYear').textContent = String(new Date().getFullYear());
+  renderTitle();
+  renderAll();
+  updateUndoRedoButtons();
+
+  // equalizeRowHeights() above measured every cell's natural height using
+  // whichever font was actually available at that instant -- normally the
+  // browser's fallback, since the Google Fonts <link> in the head loads
+  // asynchronously and IBM Plex Mono/Sans/Big Shoulders Display typically
+  // aren't ready yet on first paint. Once the real webfont swaps in (a
+  // "FOUT" -- flash of unstyled text), every label re-wraps at that font's
+  // own metrics, which can silently invalidate the heights locked in against
+  // the fallback: a cell that fit on one line in the fallback font might
+  // need two in the real one, or vice versa, and since a DIFFERENT cell in
+  // each row was the "tallest" under each font, columns that lined up
+  // against the fallback can drift apart the moment the swap happens. This
+  // is exactly what made the alignment look fixed in this file's own
+  // Playwright smoke test -- that sandbox has no network access to Google
+  // Fonts at all, so the fallback font was the only one ever used there and
+  // no swap ever occurred to expose the bug. Re-running the same sync once
+  // the real fonts are actually in (and once more on window 'load', as a
+  // fallback for engines without the Font Loading API) catches the case a
+  // font-less test environment cannot.
+  if(document.fonts && document.fonts.ready){
+    document.fonts.ready.then(function(){ equalizeRowHeights(); }).catch(function(){});
+  }
+  window.addEventListener('load', function(){ equalizeRowHeights(); });
+  // Belt-and-suspenders: font-load timing is inherently a little unpredictable
+  // across browsers/network conditions, and this got missed once already
+  // (the fix above alone) before the swap timing that actually breaks it was
+  // truly nailed down. A flat timeout costs nothing and needs no feature
+  // detection to fall back on.
+  setTimeout(function(){ equalizeRowHeights(); }, 800);
+})();
+</script>
+
+</body></html>
