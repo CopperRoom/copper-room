@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Copperwire v1.0.1 by Copper Room</title>
+<title>Copperwire v1.0.2 by Copper Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400&display=swap">
 <style>
@@ -125,6 +125,7 @@ h1:focus-visible{ outline:1px solid var(--focus); outline-offset:4px; }
   margin-top:10px;
 }
 .toolbar .spacer{ flex:1; }
+.toolbar-label{ color:var(--mut2); margin:0 2px 0 8px; }
 .btn{
   font-family:inherit; font-size:11.5px; font-weight:400; letter-spacing:.01em;
   height:28px; background:transparent; color:var(--text); border:1px solid var(--line);
@@ -192,7 +193,8 @@ h1:focus-visible{ outline:1px solid var(--focus); outline-offset:4px; }
 
 .view-only .tabtools,
 .view-only .tab-del,
-.view-only .btn.edit-only{ display:none !important; }
+.view-only .btn.edit-only,
+.view-only .toolbar-label{ display:none !important; }
 .view-only .tab-name{ pointer-events:none; cursor:default; }
 .view-only figcaption{ pointer-events:none; cursor:default; }
 .view-only #studioTitle{ pointer-events:none; cursor:default; }
@@ -459,7 +461,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
 
 <div class="wrap">
 
-  <p class="eyebrow"><span class="np-name">Copperwire <small>v1.0.1</small></span> <span class="np-by">by Copper Room</span></p>
+  <p class="eyebrow"><span class="np-name">Copperwire <small>v1.0.2</small></span> <span class="np-by">by Copper Room</span></p>
   <h1 id="studioTitle" contenteditable="true" spellcheck="false"></h1>
   <p class="subtitle">Drag boxes to rearrange, click any text to rename it, scroll/pinch or use the controls to zoom. Your edits save to this browser automatically.</p>
 
@@ -487,6 +489,13 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     <button class="btn edit-only" id="distributeHBtn" title="Space selected boxes evenly, left-to-right (the leftmost and rightmost box stay put) — select 3 or more boxes first" disabled>⬌ Distribute</button>
     <button class="btn edit-only" id="sameWidthBtn" title="Make every selected box match the width of the box you shift-clicked FIRST — select 2 or more boxes first" disabled>Same Width</button>
     <button class="btn edit-only" id="sameHeightBtn" title="Make every selected box match the height of the box you shift-clicked FIRST — select 2 or more boxes first" disabled>Same Height</button>
+    <span class="toolbar-label">Align</span>
+    <button class="btn small edit-only" id="alignLeftBtn" title="Line up the left edges of the selected boxes with the box you shift-clicked FIRST — select 2 or more boxes first" disabled>Left</button>
+    <button class="btn small edit-only" id="alignCenterBtn" title="Line up the horizontal centers of the selected boxes with the box you shift-clicked FIRST (one column) — select 2 or more boxes first" disabled>Center</button>
+    <button class="btn small edit-only" id="alignRightBtn" title="Line up the right edges of the selected boxes with the box you shift-clicked FIRST — select 2 or more boxes first" disabled>Right</button>
+    <button class="btn small edit-only" id="alignTopBtn" title="Line up the top edges of the selected boxes with the box you shift-clicked FIRST — select 2 or more boxes first" disabled>Top</button>
+    <button class="btn small edit-only" id="alignMiddleBtn" title="Line up the vertical centers of the selected boxes with the box you shift-clicked FIRST (one row) — select 2 or more boxes first" disabled>Middle</button>
+    <button class="btn small edit-only" id="alignBottomBtn" title="Line up the bottom edges of the selected boxes with the box you shift-clicked FIRST — select 2 or more boxes first" disabled>Bottom</button>
     <button class="btn edit-only" id="connBtn">Connections</button>
     <button class="btn edit-only" id="portsBtn" title="Name each box's inputs/outputs so connections can reference a specific one">Ports</button>
     <div class="spacer"></div>
@@ -548,7 +557,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   <p class="notesfoot"><button class="btn" id="addNoteBtn">+ Add Note</button></p>
 
   <footer>Rename any tab by clicking its name, or start a new one with "+ Tab" — each tab keeps its own diagram, notes and caption. Reset only clears the tab you're on, back to a blank canvas; your other tabs are untouched.</footer>
-  <p class="copyline">Copperwire v1.0.1 — © <span id="copyYear"></span> Copper Room. All rights reserved.</p>
+  <p class="copyline">Copperwire v1.0.2 — © <span id="copyYear"></span> Copper Room. All rights reserved.</p>
 
 </div>
 
@@ -1190,6 +1199,13 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       if(sameWidthBtn) sameWidthBtn.disabled = boxCount < 2;
       if(sameHeightBtn) sameHeightBtn.disabled = boxCount < 2;
     }
+    // Align (Build 5) uses the same "reference box + at least one other" rule
+    // as Same Width/Height. alignBtns is declared further down (var-hoisted,
+    // undefined on the very first call, hence the guard).
+    if(alignBtns){
+      var alignCount = state().nodes.filter(function(n){ return selectedIds.has(n.id); }).length;
+      alignBtns.forEach(function(b){ b.disabled = alignCount < 2; });
+    }
   }
   function toggleSelected(id){
     if(selectedIds.has(id)) selectedIds.delete(id); else selectedIds.add(id);
@@ -1200,9 +1216,15 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   }
   function pruneSelectedIds(){
     if(!selectedIds.size) return;
+    // Keeps the Set's insertion order (the order boxes were shift-clicked):
+    // Same Width/Height and Align use the FIRST one as their reference, and
+    // every one of them re-renders through here. Rebuilding in state().nodes
+    // order (as before Build 5) quietly swapped the reference after one click.
+    var exists = new Set();
+    state().nodes.forEach(function(n){ exists.add(n.id); });
+    (state().texts||[]).forEach(function(t){ exists.add(t.id); });
     var valid = new Set();
-    state().nodes.forEach(function(n){ if(selectedIds.has(n.id)) valid.add(n.id); });
-    (state().texts||[]).forEach(function(t){ if(selectedIds.has(t.id)) valid.add(t.id); });
+    selectedIds.forEach(function(id){ if(exists.has(id)) valid.add(id); });
     selectedIds = valid;
   }
 
@@ -3039,6 +3061,34 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   var sameHeightBtn = document.getElementById('sameHeightBtn');
   sameWidthBtn.addEventListener('click', sameWidth);
   sameHeightBtn.addEventListener('click', sameHeight);
+
+  // Align (Build 5). João picked: all six (left, center, right, top, middle,
+  // bottom), and the reference is the FIRST box shift-clicked, same as Same
+  // Width/Height (selectedBoxesInOrder above; marquee selections fall back to
+  // DOM order). Only positions change, never sizes. Text notes are skipped,
+  // same as Distribute: they have no stored w/h to align by. Positions are
+  // set exactly, not grid-snapped, so a center alignment of boxes with
+  // different sizes is never knocked off by a few pixels.
+  function alignBoxes(mode){
+    var boxes = selectedBoxesInOrder();
+    if(boxes.length < 2) return;
+    var ref = boxes[0];
+    boxes.slice(1).forEach(function(n){
+      if(mode === 'left')   n.x = ref.x;
+      if(mode === 'center') n.x = ref.x + ref.w/2 - n.w/2;
+      if(mode === 'right')  n.x = ref.x + ref.w - n.w;
+      if(mode === 'top')    n.y = ref.y;
+      if(mode === 'middle') n.y = ref.y + ref.h/2 - n.h/2;
+      if(mode === 'bottom') n.y = ref.y + ref.h - n.h;
+    });
+    buildNodesDOM(); renderEdges(); saveState();
+  }
+  var alignBtns = [['alignLeftBtn','left'],['alignCenterBtn','center'],['alignRightBtn','right'],
+                   ['alignTopBtn','top'],['alignMiddleBtn','middle'],['alignBottomBtn','bottom']].map(function(p){
+    var b = document.getElementById(p[0]);
+    b.addEventListener('click', function(){ alignBoxes(p[1]); });
+    return b;
+  });
 
   var connBtn = document.getElementById('connBtn');
   var connCloseBtn = document.getElementById('connCloseBtn');
