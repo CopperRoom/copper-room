@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Copperbay v1.0 by Copper Room</title>
+<title>Copperbay v1.1 by Copper Room</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400&display=swap">
 <style>
@@ -279,7 +279,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
 
 <div class="wrap">
 
-  <p class="eyebrow"><span class="np-name">Copperbay <small>v1.0</small></span> <span class="np-by">by Copper Room</span></p>
+  <p class="eyebrow"><span class="np-name">Copperbay <small>v1.1</small></span> <span class="np-by">by Copper Room</span></p>
   <h1 id="appTitle" contenteditable="true" spellcheck="false"></h1>
   <p class="subtitle">Plan your patchbay and print a point-out sheet. One tab is one physical patchbay. Your edits save in this browser automatically.</p>
 
@@ -402,7 +402,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       <li><b>Reset.</b> "Reset Bay" clears only the bay you're on (click twice to confirm). Other tabs are untouched.</li>
     </ul>
   </footer>
-  <p class="copyright" id="copyright">Copperbay v1.0 — © <span id="copyrightYear"></span> Copper Room. All rights reserved.</p>
+  <p class="copyright" id="copyright">Copperbay v1.1 — © <span id="copyrightYear"></span> Copper Room. All rights reserved.</p>
 
 </div>
 
@@ -1176,7 +1176,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     // tab (app.title is shared; only the bay-name chip below it changes
     // per tab).
     var eyebrowEl = document.querySelector('.eyebrow');
-    var eyebrowText = pdfSafe(eyebrowEl ? eyebrowEl.textContent : 'Copperbay v1.0 by Copper Room');
+    var eyebrowText = pdfSafe(eyebrowEl ? eyebrowEl.textContent : 'Copperbay v1.1 by Copper Room');
 
     var isFirstPageOverall = true;
 
@@ -1275,7 +1275,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     // on every page. The year is read live so it stays correct whenever
     // this is exported.
     function drawFooter(){
-      var stamp = 'Copperbay v1.0 — © ' + new Date().getFullYear() + ' Copper Room. All rights reserved.';
+      var stamp = 'Copperbay v1.1 — © ' + new Date().getFullYear() + ' Copper Room. All rights reserved.';
       doc.setFont('helvetica','normal'); doc.setFontSize(7); doc.setCharSpace(0);
       inkC(C.textFaint);
       centerText(stamp, pageW/2, pageH - 16, 'alphabetic');
