@@ -269,6 +269,26 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
 .lab-log:empty{ display:none; }
 .lab-help{ color:var(--mut2); font-size:12.5px; margin:10px 0 0; max-width:90ch; display:grid; row-gap:6px; }
 .lab-help p{ margin:0; }
+.lab-pick{ width:130px; background:transparent; border:1px solid var(--line); border-radius:2px; color:var(--text); font:inherit; font-size:11.5px; padding:4px 6px; }
+.lab-pick:hover{ border-color:var(--line-hover); }
+.lab-pick:focus{ outline:none; border-color:var(--text); }
+.lab-ctab-wrap{ overflow-x:auto; }
+.lab-ctab{ border-collapse:collapse; font-size:11px; color:var(--mut2); }
+.lab-ctab th{ font-weight:400; color:var(--muted); padding:2px; text-align:center; font-size:10px; font-variant-numeric:tabular-nums; }
+.lab-ctab tbody th{ text-align:left; letter-spacing:2px; text-transform:uppercase; white-space:nowrap; padding-right:10px; }
+.lab-ctab td{ padding:2px; vertical-align:top; }
+.lab-cell{ display:grid; gap:3px; justify-items:center; }
+.lab-cell input[type=checkbox]{ accent-color:var(--accent); margin:0; }
+.lab-short{ width:62px; background:transparent; border:1px solid var(--line); border-radius:2px; color:var(--text); font:inherit; font-size:11px; padding:3px 4px; }
+.lab-short::placeholder{ color:var(--muted); }
+.lab-short:hover{ border-color:var(--line-hover); }
+.lab-short:focus{ outline:none; border-color:var(--text); }
+.lab-ctab td.off .lab-short{ opacity:.45; }
+.lab-ctab td.over .lab-short{ border-color:var(--accent); }
+.lab-warn{ margin:0; padding:8px 12px 8px 28px; border:1px solid var(--accent); border-radius:2px; color:var(--accent-pale); font-size:11.5px; display:grid; row-gap:3px; }
+.lab-warn:empty{ display:none; }
+.lab-fig{ margin:0 0 10px; }
+.lab-fig figcaption{ font-size:10.5px; color:var(--muted); margin:0 0 4px; font-variant-numeric:tabular-nums; }
 
 @media (max-width:640px){
   .pbmeta{ gap:8px; }
@@ -323,7 +343,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
 
   <!-- Labels panel (Phase 0 printer test). Opened by the toolbar's Labels button, which sets #labels. -->
   <section class="lab" id="labelLab" hidden>
-    <p class="pbnoteslabel">Labels · printer test</p>
+    <p class="pbnoteslabel">Labels</p>
     <p class="lab-scope" id="labScope">Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</p>
     <p class="lab-nousb" id="labNoUsb" hidden>This browser can't talk to USB printers. Open Copperbay in Chrome or Edge to print labels. The preview below still works.</p>
     <div class="lab-panel">
@@ -341,8 +361,9 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
         <span>Model <b id="labStModel">—</b></span>
       </div>
       <div class="lab-row">
-        <span class="lab-hd">Test</span>
+        <span class="lab-hd">Print</span>
         <select id="labTest">
+          <option value="strips" selected>Patchbay strips (from this bay's jack labels)</option>
           <option value="cal">Calibration strip (mm ruler + printable-area box)</option>
           <option value="pitch">Pitch check (channels with cut ticks)</option>
         </select>
@@ -350,10 +371,23 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
           <option value="3.5">3.5 mm</option><option value="6" selected>6 mm</option><option value="9">9 mm</option>
           <option value="12">12 mm</option><option value="18">18 mm</option><option value="24">24 mm</option>
         </select></label>
-        <label data-for="cal">Length (mm) <input type="number" class="numinput" id="labLength" min="5" max="499" step="1" value="100"></label>
+        <label data-for="cal" hidden>Length (mm) <input type="number" class="numinput" id="labLength" min="5" max="499" step="1" value="100"></label>
         <label data-for="pitch" hidden>Pitch (mm) <input type="number" class="numinput" id="labPitch" min="5" max="100" step="0.01" value="18.04"></label>
         <label data-for="pitch" hidden>Channels <input type="number" class="numinput" id="labChannels" min="1" max="24" step="1" value="4"></label>
       </div>
+      <div class="lab-row" data-for="strips">
+        <span class="lab-hd">Bay</span>
+        <label title="Centre to centre between neighbouring jacks. NYS-SPP-L1: 18.04 mm.">Pitch (mm) <input type="number" class="numinput" id="labBayPitch" min="5" max="100" step="0.01" value="18.04"></label>
+        <label title="Blank tape before the first channel's edge.">Start offset (mm) <input type="number" class="numinput" id="labBayOffset" min="0" max="50" step="0.1" value="0"></label>
+        <span class="lab-mut">Saved with this bay.</span>
+      </div>
+      <div class="lab-row" data-for="strips">
+        <span class="lab-hd">Channels</span>
+        <label>Top <input type="text" class="lab-pick" id="labPickTop" spellcheck="false" placeholder="e.g. 1-8, 12"></label>
+        <label>Bottom <input type="text" class="lab-pick" id="labPickBottom" spellcheck="false" placeholder="e.g. 1-8, 12"></label>
+        <span class="lab-mut">Each run of neighbouring channels prints as one strip.</span>
+      </div>
+      <div class="lab-ctab-wrap" data-for="strips"><table class="lab-ctab" id="labChans"></table></div>
       <div class="lab-row">
         <span class="lab-hd">Options</span>
         <label title="Cut after every label"><input type="checkbox" id="labAutoCut" checked> Auto cut</label>
@@ -370,7 +404,8 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
         <label>Zoom <select id="labZoom"><option value="1">True size</option><option value="2" selected>2×</option><option value="4">4×</option></select></label>
         <span class="lab-mut">Drawn back from the raster data, in the order it's sent (left = first out of the printer, pin 1 at the top). Grey band = tape outside the printable area.</span>
       </div>
-      <div class="lab-preview"><canvas id="labPreview" width="1" height="1"></canvas></div>
+      <div class="lab-preview" id="labPreviews"></div>
+      <ul class="lab-warn" id="labWarn"></ul>
       <p class="lab-mut" id="labInfo"></p>
       <div class="lab-row">
         <button class="btn" id="labPrint" disabled>Print</button>
@@ -379,7 +414,9 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       <pre class="lab-log" id="labLog"></pre>
     </div>
     <div class="lab-help">
-      <p>This panel is a printer test, not the finished label tool. It talks to the printer straight from Chrome over USB: no driver and no P-touch Editor.</p>
+      <p>The panel talks to the printer straight from Chrome over USB: no driver and no P-touch Editor.</p>
+      <p>Patchbay strips print this bay's jack labels on 6 mm tape (TZe-315 fits the NYS-SPP-L1's 6.5 mm writing zone), one strip above the top row and one below the bottom row, with a thin cut tick at every channel edge. Tick the channels to print, or type ranges like "1-8, 12". Each run of neighbouring channels comes out as its own strip. A strip shorter than 20 mm is padded with blank tape after the last tick: trim it there.</p>
+      <p>Text shrinks to fit its channel, down to a minimum size, and can wrap onto two lines at a space. A label that still doesn't fit is listed in red and blocks printing: type a short version in the box under its channel. Short labels only change the strips, not the bay.</p>
       <p>Before connecting: plug the printer into the Mac with the USB cable, switch it on, and check that the green light is on: Chrome can't see the printer without it. Then click "Connect printer" and pick the PT-P710BT. Chrome remembers it next time.</p>
       <p>Before printing, Copperbay asks the printer which tape is loaded and won't print a job made for a different width.</p>
       <p>Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</p>
@@ -398,7 +435,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       <li><b>Undo.</b> Ctrl+Z undoes, Ctrl+Shift+Z redoes (Cmd on a Mac).</li>
       <li><b>Backup.</b> "Export Setup" saves this bay as a file. "Import Setup" loads one back and replaces the bay you're on.</li>
       <li><b>Print.</b> "Export PDF" makes a point-out sheet of every bay, one page per tab.</li>
-      <li><b>Label printing.</b> "Labels" opens the printer panel below the notes: calibration strips and a pitch check, printed straight from Chrome over USB. Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</li>
+      <li><b>Label printing.</b> "Labels" opens the printer panel below the notes. It prints this bay's jack labels as strips to stick above and below the rows, straight from Chrome over USB. Pick channels per row; give a long label a short version there. Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</li>
       <li><b>Reset.</b> "Reset Bay" clears only the bay you're on (click twice to confirm). Other tabs are untouched.</li>
     </ul>
   </footer>
@@ -451,7 +488,14 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       if(typeof c.bottom !== 'string') c.bottom = '';
       if(typeof c.normalled !== 'boolean') c.normalled = true;
       if(!c.id) c.id = genId();
+      // Optional short versions for label strips (Labels panel); absent = use the jack label.
+      ['topShort','bottomShort'].forEach(function(k){
+        if(k in c && (typeof c[k] !== 'string' || !c[k].trim())) delete c[k];
+      });
     });
+    // Optional label-strip settings for this bay (absent = NYS-SPP-L1 defaults).
+    if('labelPitch' in t && !(typeof t.labelPitch === 'number' && t.labelPitch >= 5 && t.labelPitch <= 100)) delete t.labelPitch;
+    if('labelOffset' in t && !(typeof t.labelOffset === 'number' && t.labelOffset >= 0 && t.labelOffset <= 50)) delete t.labelOffset;
     if(typeof t.topRowLabel !== 'string' || !t.topRowLabel) t.topRowLabel = 'SEND / OUT';
     if(typeof t.bottomRowLabel !== 'string' || !t.bottomRowLabel) t.bottomRowLabel = 'RETURN / IN';
     // Notes used to be one free-text field per tab; now they're a list of
@@ -517,7 +561,20 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     }
     persistApp();
     updateUndoRedoButtons();
+    notifyLabels();
   }
+
+  // Bridge for the Labels script (its own <script> block below): it reads
+  // the active bay and writes its optional label fields through edit(), so
+  // they autosave and undo like any other change. onChange() fires after
+  // every saved change and every full re-render (tab switch, undo, import).
+  var labelHooks = [];
+  function notifyLabels(){ labelHooks.forEach(function(f){ try{ f(); }catch(e){ console.error(e); } }); }
+  window.CopperbayApp = {
+    tab: function(){ return state(); },
+    edit: function(fn){ fn(state()); saveState(); },
+    onChange: function(f){ labelHooks.push(f); }
+  };
 
   function applyHistorySnapshot(snapStr){
     var restored = JSON.parse(snapStr);
@@ -1478,6 +1535,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     renderMeta();
     buildGridDOM();
     buildNotesDOM();
+    notifyLabels();
   }
 
   /* ---------- init ---------- */
@@ -1530,7 +1588,13 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   var SCOPE_NOTICE = "Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.";
   var DPI = 180, HEAD_PINS = 128, LINE_BYTES = 16;
   var BROTHER_VID = 0x04f9;
-  var MIN_LABEL_MM = 30;            // Brother's spec; the spike measures the real one over raw raster
+  var MIN_LABEL_MM = 30;            // Brother's spec; used by the pitch-check test print
+  // Patchbay strips (Phase 1). Phase 0 measured the printer's real minimum
+  // at about 20 mm of raster: anything shorter it pads itself.
+  var STRIP_MIN_MM = 20, MAX_LABEL_MM = 499;
+  var NYS_PITCH = 18.04;            // NYS-SPP-L1, jack 1 to jack 24 = 415 mm
+  var MIN_TEXT_PX = 12;             // smallest text the strips use (12 px at 180 dpi = 1.7 mm)
+  var TEXT_PAD = 4;                 // dots of clear tape between a tick and the text
   var USB_CHUNK = 512;
   // Brother's reference table, 180 dpi, 128-pin head:
   // [pins below the print area, print-area pins, pins above]. Centred on the head.
@@ -1709,6 +1773,94 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     return { canvas:c, ticks:ticks };
   }
 
+  /* ---------- patchbay strips (Phase 1) ---------- */
+  // "1-4, 9, 12–14" -> [1,2,3,4,9,12,13,14] (sorted, unique, 1..max).
+  function parseChannels(str, max){
+    var set = {};
+    String(str || '').split(/[,;\s]+/).forEach(function(tok){
+      var m = /^(\d+)(?:\s*[-–—]\s*(\d+))?$/.exec(tok.trim());
+      if(!m) return;
+      var a = +m[1], b = m[2] ? +m[2] : a;
+      if(a > b){ var t = a; a = b; b = t; }
+      for(var k=Math.max(1,a); k<=Math.min(max,b); k++) set[k] = true;
+    });
+    return Object.keys(set).map(Number).sort(function(x,y){ return x-y; });
+  }
+  // Sorted channel numbers -> runs of neighbours: [1,2,3,9] -> [[1,3],[9,9]].
+  function channelRuns(list){
+    var runs = [];
+    list.forEach(function(k){
+      var r = runs[runs.length-1];
+      if(r && k === r[1] + 1) r[1] = k; else if(!r || k > r[1]) runs.push([k, k]);
+    });
+    return runs;
+  }
+  function formatChannels(list){
+    return channelRuns(list).map(function(r){ return r[0] === r[1] ? String(r[0]) : r[0] + '-' + r[1]; }).join(', ');
+  }
+
+  // Largest text size (px = dots) that fits a w×h box, on one line or on two
+  // (an explicit line break, else the space that balances the lines best).
+  // Text is centred on the cap height so neighbouring channels share a
+  // baseline. Returns { lines, px, ascents } or null when even MIN_TEXT_PX
+  // doesn't fit.
+  function fitText(ctx, text, w, h){
+    var parts = String(text).split(/\n+/).map(function(t){ return t.trim().replace(/\s+/g, ' '); }).filter(Boolean);
+    if(!parts.length) return { lines:[], px:0 };
+    var options = [];
+    if(parts.length === 1){
+      options.push([parts[0]]);
+      var words = parts[0].split(' ');
+      for(var i=1;i<words.length;i++) options.push([words.slice(0,i).join(' '), words.slice(i).join(' ')]);
+    } else if(parts.length === 2){
+      options.push(parts);
+    } else return null;
+    var best = null;
+    options.forEach(function(lines){
+      var slot = Math.floor(h / lines.length);
+      for(var px = h; px >= MIN_TEXT_PX; px--){
+        if(best && px <= best.px) return;
+        setFont(ctx, px, 'center', 'alphabetic');
+        var cap = ctx.measureText('H').actualBoundingBoxAscent;
+        var base = Math.round((slot + cap) / 2);
+        var ok = lines.every(function(t){
+          var m = ctx.measureText(t);
+          return m.actualBoundingBoxLeft + m.actualBoundingBoxRight <= w &&
+            base - m.actualBoundingBoxAscent >= 0 && base + m.actualBoundingBoxDescent <= slot;
+        });
+        if(ok){ best = { lines:lines, px:px, base:base, slot:slot }; return; }
+      }
+    });
+    return best;
+  }
+
+  // One strip: channels at pitchMm from offsetMm, a 2-dot cut tick at every
+  // channel edge, each channel's text fitted between its ticks. Shorter than
+  // STRIP_MIN_MM: padded blank after the last tick. texts[k] = channel k's text.
+  function renderStrip(tapeMm, pitchMm, offsetMm, texts, scale){
+    var p = tapePins(tapeMm), h = p.print, n = texts.length;
+    var ticks = tickDots(pitchMm, n, offsetMm, scale);
+    var w = Math.max(ticks[n] + 1, Math.round(lenDots(STRIP_MIN_MM, scale)));
+    var c = newCanvas(w, h), x = c.getContext('2d');
+    ticks.forEach(function(t){ x.fillRect(Math.min(Math.max(t-1, 0), w-2), 0, 2, h); });
+    var overflow = [], sizes = [];
+    texts.forEach(function(text, k){
+      var room = ticks[k+1] - ticks[k] - 2 - 2*TEXT_PAD;
+      var fit = fitText(x, text, room, h);
+      if(!fit){ overflow.push(k); sizes.push(0); return; }
+      sizes.push(fit.px);
+      if(!fit.px) return;
+      // Centre the ink, not the advance width, so text never leans on a tick.
+      setFont(x, fit.px, 'left', 'alphabetic');
+      var cx = (ticks[k] + ticks[k+1]) / 2;
+      fit.lines.forEach(function(t, i){
+        var m = x.measureText(t);
+        x.fillText(t, Math.round(cx - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2), i*fit.slot + fit.base);
+      });
+    });
+    return { canvas:c, ticks:ticks, overflow:overflow, sizes:sizes };
+  }
+
   // Draws one label back from its raster lines onto a tape-coloured strip,
   // with the feed margin at both ends, so the preview shows what is sent.
   function drawPreview(canvas, lines, tapeMm, marginDots, zoom){
@@ -1739,7 +1891,10 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     SCOPE_NOTICE:SCOPE_NOTICE, DPI:DPI, TAPES:TAPES, MIN_LABEL_MM:MIN_LABEL_MM,
     mmToDots:mmToDots, lenDots:lenDots, tapePins:tapePins, tickDots:tickDots, packBits:packBits,
     bitmapToLines:bitmapToLines, encodeJob:encodeJob, parseStatus:parseStatus,
-    renderCalibration:renderCalibration, renderPitch:renderPitch, canvasBits:canvasBits
+    renderCalibration:renderCalibration, renderPitch:renderPitch, canvasBits:canvasBits,
+    STRIP_MIN_MM:STRIP_MIN_MM, MIN_TEXT_PX:MIN_TEXT_PX, NYS_PITCH:NYS_PITCH,
+    parseChannels:parseChannels, channelRuns:channelRuns, formatChannels:formatChannels,
+    fitText:fitText, renderStrip:renderStrip
   };
 
   /* ---------- panel ---------- */
@@ -1767,30 +1922,156 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       zoom: parseFloat($('labZoom').value) || 1
     };
   }
+  /* ---------- this bay (through window.CopperbayApp, the app script's bridge) ---------- */
+  var bridge = window.CopperbayApp || null;
+  var ROWS = [['top','Top'], ['bottom','Bottom']];
+  var picks = {};                   // 'tab id:columns' -> { top:[...], bottom:[...] }, this session only
+  var tableKey = null, blocked = false;
+
+  function bay(){ return bridge ? bridge.tab() : null; }
+  function bayPitch(t){ return typeof t.labelPitch === 'number' ? t.labelPitch : NYS_PITCH; }
+  function bayOffset(t){ return typeof t.labelOffset === 'number' ? t.labelOffset : 0; }
+  function stripText(c, row){ var sh = c[row + 'Short']; return (typeof sh === 'string' && sh.trim()) ? sh : (c[row] || ''); }
+  function picksFor(t){
+    var n = t.columns.length, all = [];
+    for(var k=1;k<=n;k++) all.push(k);
+    // Keyed by bay and column count: an import or a new column starts again from "all".
+    var key = t.id + ':' + n;
+    return picks[key] || (picks[key] = { top:all.slice(), bottom:all.slice() });
+  }
+  function oneLine(v){ return String(v || '').replace(/\s*\n+\s*/g, ' / '); }
+
+  // Channel table: one column per channel, a tick box and a short-label box
+  // per row. Rebuilt only when the bay or its column count changes, so a box
+  // being typed in keeps its focus.
+  function buildTable(t){
+    var tbl = $('labChans'), html = '<thead><tr><th></th>';
+    t.columns.forEach(function(c, i){ html += '<th>' + (i+1) + '</th>'; });
+    html += '</tr></thead><tbody>';
+    ROWS.forEach(function(r){
+      html += '<tr><th>' + r[1] + '</th>';
+      t.columns.forEach(function(c, i){
+        html += '<td data-row="' + r[0] + '" data-ch="' + (i+1) + '"><div class="lab-cell">' +
+          '<input type="checkbox" aria-label="' + r[1] + ' ' + (i+1) + '">' +
+          '<input type="text" class="lab-short" spellcheck="false" aria-label="' + r[1] + ' ' + (i+1) + ' short label"></div></td>';
+      });
+      html += '</tr>';
+    });
+    tbl.innerHTML = html + '</tbody>';
+  }
+  function syncBay(t, overflowKeys){
+    var key = t.id + ':' + t.columns.length;
+    if(key !== tableKey){ buildTable(t); tableKey = key; }
+    var pk = picksFor(t), active = document.activeElement;
+    Array.prototype.forEach.call($('labChans').querySelectorAll('td[data-row]'), function(td){
+      var row = td.getAttribute('data-row'), ch = +td.getAttribute('data-ch'), c = t.columns[ch-1];
+      var box = td.querySelector('input[type=checkbox]'), sh = td.querySelector('.lab-short');
+      var on = pk[row].indexOf(ch) >= 0;
+      box.checked = on;
+      td.classList.toggle('off', !on);
+      td.classList.toggle('over', !!(overflowKeys && overflowKeys[row + ch]));
+      if(sh !== active) sh.value = c[row + 'Short'] || '';
+      sh.placeholder = oneLine(c[row]) || '—';
+      sh.title = c[row] ? 'Jack label: ' + oneLine(c[row]) : 'No jack label';
+    });
+    if($('labPickTop') !== active) $('labPickTop').value = formatChannels(pk.top);
+    if($('labPickBottom') !== active) $('labPickBottom').value = formatChannels(pk.bottom);
+    if($('labBayPitch') !== active) $('labBayPitch').value = String(bayPitch(t));
+    if($('labBayOffset') !== active) $('labBayOffset').value = String(bayOffset(t));
+  }
+
+  function buildStrips(s){
+    var t = bay(), strips = [], warnings = [], overflowKeys = {};
+    if(!t) return { strips:strips, warnings:['Patchbay strips need the Copperbay app on this page.'], overflowKeys:overflowKeys };
+    var pk = picksFor(t), pitch = bayPitch(t), offset = bayOffset(t);
+    ROWS.forEach(function(r){
+      channelRuns(pk[r[0]]).forEach(function(run){
+        var cols = t.columns.slice(run[0]-1, run[1]);
+        var texts = cols.map(function(c){ return stripText(c, r[0]); });
+        var st = renderStrip(s.tapeMm, pitch, offset, texts, s.scale);
+        var name = r[1] + ' ' + (run[0] === run[1] ? run[0] : run[0] + '–' + run[1]);
+        st.overflow.forEach(function(k){
+          var ch = run[0] + k;
+          overflowKeys[r[0] + ch] = true;
+          warnings.push(r[1] + ' ' + ch + ' "' + oneLine(texts[k]) + '" doesn’t fit' +
+            (String(texts[k]).split(/\n+/).filter(function(v){ return v.trim(); }).length > 2 ? ' (more than two lines)' : ' even at the smallest text size') +
+            '. Type a short label under channel ' + ch + '.');
+        });
+        var mm = dotsToMm(st.canvas.width);
+        if(mm > MAX_LABEL_MM) warnings.push(name + ' is ' + mm.toFixed(1) + ' mm long; the printer’s maximum is ' + MAX_LABEL_MM + ' mm. Split it into two runs.');
+        strips.push({ name:name, canvas:st.canvas, ticks:st.ticks,
+          lines:bitmapToLines(canvasBits(st.canvas), st.canvas.width, st.canvas.height, s.tapeMm, s) });
+      });
+    });
+    if(!strips.length) warnings.push('No channels picked. Tick some, or type a range like 1-8.');
+    return { strips:strips, warnings:warnings, overflowKeys:overflowKeys, pitch:pitch, offset:offset };
+  }
+
   function buildJob(){
-    var s = settings(), canvas, ticks = null;
-    if(s.test === 'pitch'){ var r = renderPitch(s.tapeMm, s.pitchMm, s.channels, s.scale); canvas = r.canvas; ticks = r.ticks; }
-    else canvas = renderCalibration(s.tapeMm, s.lengthMm, s.scale);
-    var lines = bitmapToLines(canvasBits(canvas), canvas.width, canvas.height, s.tapeMm, s);
+    var s = settings(), figs = [], ticks = null, warnings = [], extra = null;
+    if(s.test === 'strips'){
+      extra = buildStrips(s);
+      warnings = extra.warnings;
+      figs = extra.strips.map(function(st){
+        return { name:st.name + ' · ' + dotsToMm(st.lines.length).toFixed(2) + ' mm', lines:st.lines };
+      });
+    } else {
+      var canvas;
+      if(s.test === 'pitch'){ var r = renderPitch(s.tapeMm, s.pitchMm, s.channels, s.scale); canvas = r.canvas; ticks = r.ticks; }
+      else canvas = renderCalibration(s.tapeMm, s.lengthMm, s.scale);
+      figs = [{ name:'', lines:bitmapToLines(canvasBits(canvas), canvas.width, canvas.height, s.tapeMm, s) }];
+    }
     var pages = [];
-    for(var i=0;i<s.copies;i++) pages.push(lines);
+    for(var i=0;i<s.copies;i++) figs.forEach(function(f){ pages.push(f.lines); });
     var bytes = encodeJob(pages, {
       tapeMm:s.tapeMm, autoCut:s.autoCut, halfCut:s.halfCut, chain:s.chain,
       marginDots:s.marginDots, compress:s.compress
     });
-    return { s:s, lines:lines, pages:pages, bytes:bytes, ticks:ticks };
+    var lineCount = pages.reduce(function(a, l){ return a + l.length; }, 0);
+    return { s:s, figs:figs, lines:figs.length ? figs[0].lines : [], pages:pages, bytes:bytes, ticks:ticks,
+      warnings:warnings, strips:extra, lineCount:lineCount, blocked:warnings.length > 0 || !pages.length };
   }
+
+  function drawPreviews(j){
+    var box = $('labPreviews');
+    box.textContent = '';
+    j.figs.forEach(function(f, i){
+      var fig = document.createElement('figure');
+      fig.className = 'lab-fig';
+      if(f.name){ var cap = document.createElement('figcaption'); cap.textContent = f.name; fig.appendChild(cap); }
+      var cv = document.createElement('canvas');
+      if(i === 0) cv.id = 'labPreview';
+      fig.appendChild(cv);
+      box.appendChild(fig);
+      drawPreview(cv, f.lines, j.s.tapeMm, j.s.marginDots, j.s.zoom);
+    });
+  }
+
   function refresh(){
     var s = settings();
     Array.prototype.forEach.call(lab.querySelectorAll('[data-for]'), function(el){
       el.hidden = el.getAttribute('data-for') !== s.test;
     });
     var j = buildJob();
-    drawPreview($('labPreview'), j.lines, j.s.tapeMm, j.s.marginDots, j.s.zoom);
-    var p = tapePins(j.s.tapeMm);
-    var info = j.lines.length + ' raster lines = ' + dotsToMm(j.lines.length).toFixed(2) + ' mm printed, plus ' +
-      dotsToMm(j.s.marginDots).toFixed(2) + ' mm feed at each end. Printable height on ' + j.s.tapeMm + ' mm tape: ' +
-      p.print + ' pins = ' + dotsToMm(p.print).toFixed(2) + ' mm. Job: ' + j.pages.length + ' label(s), ' + j.bytes.length + ' bytes.';
+    if(s.test === 'strips' && bay()) syncBay(bay(), j.strips.overflowKeys);
+    drawPreviews(j);
+    var warn = $('labWarn');
+    warn.textContent = '';
+    j.warnings.forEach(function(w){ var li = document.createElement('li'); li.textContent = w; warn.appendChild(li); });
+    blocked = j.blocked;
+    setUi();
+
+    var p = tapePins(j.s.tapeMm), info;
+    if(s.test === 'strips'){
+      info = j.figs.length + ' strip' + (j.figs.length === 1 ? '' : 's') + ' at ' + j.strips.pitch + ' mm pitch' +
+        (j.strips.offset ? ', ' + j.strips.offset + ' mm start offset' : '') + ', plus ' + dotsToMm(j.s.marginDots).toFixed(2) +
+        ' mm feed at each end. Text ' + MIN_TEXT_PX + '–' + p.print + ' dots high on ' + j.s.tapeMm + ' mm tape. Job: ' +
+        j.pages.length + ' label(s), ' + j.bytes.length + ' bytes.' + (j.s.tapeMm !== 6 ? ' Strips are made for 6 mm tape.' : '');
+    } else {
+      info = j.lines.length + ' raster lines = ' + dotsToMm(j.lines.length).toFixed(2) + ' mm printed, plus ' +
+        dotsToMm(j.s.marginDots).toFixed(2) + ' mm feed at each end. Printable height on ' + j.s.tapeMm + ' mm tape: ' +
+        p.print + ' pins = ' + dotsToMm(p.print).toFixed(2) + ' mm. Job: ' + j.pages.length + ' label(s), ' + j.bytes.length + ' bytes.';
+    }
     if(j.ticks){
       info += ' Ticks at: ' + j.ticks.map(function(t){ return dotsToMm(t).toFixed(2); }).join(', ') + ' mm of raster.';
       if(j.ticks[j.ticks.length-1] < Math.round(lenDots(MIN_LABEL_MM, j.s.scale))) info += ' Padded to ' + MIN_LABEL_MM + ' mm.';
@@ -1801,6 +2082,44 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     }
     $('labInfo').textContent = info;
   }
+
+  // Channel table and bay settings. Short labels and picks redraw as you
+  // type; a short label or bay setting is saved (one undo step) on change.
+  $('labChans').addEventListener('input', function(e){
+    var td = e.target.closest('td[data-row]'), t = bay();
+    if(!td || !t) return;
+    var row = td.getAttribute('data-row'), ch = +td.getAttribute('data-ch');
+    if(e.target.type === 'checkbox'){
+      var pk = picksFor(t), list = pk[row].filter(function(k){ return k !== ch; });
+      if(e.target.checked) list.push(ch);
+      pk[row] = list.sort(function(a,b){ return a-b; });
+    } else {
+      var c = t.columns[ch-1], v = e.target.value;
+      if(v.trim()) c[row + 'Short'] = v; else delete c[row + 'Short'];
+    }
+    refresh();
+  });
+  $('labChans').addEventListener('change', function(e){
+    if(e.target.classList.contains('lab-short') && bridge) bridge.edit(function(){});
+  });
+  [['labPickTop','top'], ['labPickBottom','bottom']].forEach(function(a){
+    $(a[0]).addEventListener('input', function(){
+      var t = bay(); if(!t) return;
+      picksFor(t)[a[1]] = parseChannels($(a[0]).value, t.columns.length);
+      refresh();
+    });
+    $(a[0]).addEventListener('change', refresh);
+  });
+  [['labBayPitch','labelPitch', 5, 100, NYS_PITCH], ['labBayOffset','labelOffset', 0, 50, 0]].forEach(function(a){
+    function apply(t){
+      var v = parseFloat($(a[0]).value);
+      if(isFinite(v)) t[a[1]] = Math.min(a[3], Math.max(a[2], v)); else delete t[a[1]];
+      if(t[a[1]] === a[4]) delete t[a[1]];
+    }
+    $(a[0]).addEventListener('input', function(){ var t = bay(); if(t){ apply(t); refresh(); } });
+    $(a[0]).addEventListener('change', function(){ if(bridge) bridge.edit(apply); });
+  });
+  if(bridge) bridge.onChange(function(){ if(!lab.hidden) refresh(); });
 
   var logEl = $('labLog');
   function log(msg){
@@ -1827,7 +2146,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     $('labConnect').textContent = dev ? 'Disconnect' : 'Connect printer';
     $('labConnect').disabled = !usb || busy;
     $('labStatusBtn').disabled = !dev || busy;
-    $('labPrint').disabled = !dev || busy;
+    $('labPrint').disabled = !dev || busy || blocked;
   }
 
   async function openDevice(d){
@@ -1913,8 +2232,9 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     if(!st) throw new Error('The printer did not answer the status request. Not printing.');
     if(st.errors.length) throw new Error('The printer reports: ' + st.errors.join(', ') + '. Not printing.');
     var j = buildJob();
+    if(j.blocked) throw new Error(j.warnings[0] || 'Nothing to print.');
     if(st.widthMm !== j.s.tapeMm) throw new Error('The loaded tape is ' + st.widthMm + ' mm, but this job is for ' + j.s.tapeMm + ' mm. Not printing.');
-    log('Sending ' + j.pages.length + ' label(s), ' + j.lines.length + ' lines each, ' + j.bytes.length + ' bytes. Commands after the invalidate: ' + hex(j.bytes.subarray(100), 40));
+    log('Sending ' + j.pages.length + ' label(s), ' + j.lineCount + ' lines in all, ' + j.bytes.length + ' bytes. Commands after the invalidate: ' + hex(j.bytes.subarray(100), 40));
     await writeBytes(j.bytes);
     var done = 0, deadline = Date.now() + 60000;
     while(dev && done < j.pages.length && Date.now() < deadline){
