@@ -285,6 +285,10 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
 .lab-short:focus{ outline:none; border-color:var(--text); }
 .lab-ctab td.off .lab-short{ opacity:.45; }
 .lab-code{ width:70px; }
+.lab-free{ width:min(420px, 100%); background:transparent; border:1px solid var(--line); border-radius:2px; color:var(--text); font:inherit; font-size:12px; padding:6px 8px; resize:vertical; }
+.lab-free::placeholder{ color:var(--muted); }
+.lab-free:hover{ border-color:var(--line-hover); }
+.lab-free:focus{ outline:none; border-color:var(--text); }
 .lab[data-mode="cables"] .lab-short{ display:none; }
 .lab-ctab td.over .lab-short{ border-color:var(--accent); }
 .lab-warn{ margin:0; padding:8px 12px 8px 28px; border:1px solid var(--accent); border-radius:2px; color:var(--accent-pale); font-size:11.5px; display:grid; row-gap:3px; }
@@ -367,10 +371,11 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
         <select id="labTest">
           <option value="strips" selected>Patchbay strips (from this bay's jack labels)</option>
           <option value="cables">Cable labels (24 mm flexible tape)</option>
+          <option value="freecables">Cable labels, free text (24 mm flexible tape)</option>
           <option value="cal">Calibration strip (mm ruler + printable-area box)</option>
           <option value="pitch">Pitch check (channels with cut ticks)</option>
         </select>
-        <span data-for="cables" hidden>Tape <b>24 mm flexible (TZe-FX251)</b></span>
+        <span data-for="cables freecables" hidden>Tape <b>24 mm flexible (TZe-FX251)</b></span>
         <label data-for="strips cal pitch">Tape <select id="labTape">
           <option value="3.5">3.5 mm</option><option value="6" selected>6 mm</option><option value="9">9 mm</option>
           <option value="12">12 mm</option><option value="18">18 mm</option><option value="24">24 mm</option>
@@ -379,13 +384,21 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
         <label data-for="pitch" hidden>Pitch (mm) <input type="number" class="numinput" id="labPitch" min="5" max="100" step="0.01" value="18.04"></label>
         <label data-for="pitch" hidden>Channels <input type="number" class="numinput" id="labChannels" min="1" max="24" step="1" value="4"></label>
       </div>
-      <div class="lab-row" data-for="cables" hidden>
+      <div class="lab-row" data-for="freecables" hidden>
+        <span class="lab-hd">Labels</span>
+        <textarea class="lab-free" id="labFreeText" rows="5" spellcheck="false" placeholder="One label per line, for example:&#10;KICK MIC&#10;SYNTH 2 L"></textarea>
+        <span class="lab-mut">One cable per line; blank lines are skipped. Saved in this browser, not with a bay.</span>
+      </div>
+      <div class="lab-row" data-for="cables freecables" hidden>
         <span class="lab-hd">Cables</span>
-        <label title="Starts every cable label, e.g. B2 in B2·05T. Default: B + the bay's position in the tabs.">Bay code <input type="text" class="lab-pick lab-code" id="labCableCode" spellcheck="false" maxlength="8"></label>
+        <label data-for="cables" title="Starts every cable label, e.g. B2 in B2·05T. Default: B + the bay's position in the tabs.">Bay code <input type="text" class="lab-pick lab-code" id="labCableCode" spellcheck="false" maxlength="8"></label>
         <label title="Along the cable. A label grows when its text doesn't fit once.">Length (mm) <input type="number" class="numinput" id="labCableLen" min="20" max="499" step="1" value="40"></label>
         <label title="Height of the text band across the middle of the tape.">Text band (mm) <input type="number" class="numinput" id="labCableBand" min="2" max="18" step="0.5" value="5"></label>
+        <label title="Where the text band sits across the tape's width, as it reads in the preview.">Text position <select id="labCablePos">
+          <option value="center" selected>Centred</option><option value="top">Top</option><option value="bottom">Bottom</option>
+        </select></label>
         <label title="One for each end of the cable.">Labels per cable <input type="number" class="numinput" id="labCablePer" min="1" max="10" step="1" value="2"></label>
-        <span class="lab-mut">Bay code is saved with this bay.</span>
+        <span class="lab-mut" data-for="cables">Bay code is saved with this bay.</span>
       </div>
       <div class="lab-row" data-for="strips">
         <span class="lab-hd">Bay</span>
@@ -430,7 +443,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       <p>The panel talks to the printer straight from Chrome over USB: no driver and no P-touch Editor.</p>
       <p>Patchbay strips print this bay's jack labels on 6 mm tape (TZe-315 fits the NYS-SPP-L1's 6.5 mm writing zone), one strip above the top row and one below the bottom row, with a thin cut tick at every channel edge. Tick the channels to print, or type ranges like "1-8, 12". Each run of neighbouring channels comes out as its own strip. A strip shorter than 20 mm is padded with blank tape after the last tick: trim it there.</p>
       <p>Text shrinks to fit its channel, down to a minimum size, and can wrap onto two lines at a space. A label that still doesn't fit is listed in red and blocks printing: type a short version in the box under its channel. Short labels only change the strips, not the bay.</p>
-      <p>Cable labels are for TRS cables on 24 mm flexible tape (TZe-FX251): one per labelled jack among the picked channels, two per cable by default, one for each end. The text reads like B2·05T DBX 566 L (bay code, channel, T or B for the row, then the jack label) in a band across the middle of the tape, repeated along the label. Lay the tape along the cable and wrap it round: the band shows on the outside. A label grows longer when its text doesn't fit once.</p>
+      <p>Cable labels are for TRS cables on 24 mm flexible tape (TZe-FX251): one per labelled jack among the picked channels, two per cable by default, one for each end. The text reads like B2·05T DBX 566 L (bay code, channel, T or B for the row, then the jack label) in a band across the middle of the tape (or at its top or bottom edge: Text position), repeated along the label. For cables that aren't on a patchbay, "Cable labels, free text" prints one label per line you type, exactly as typed, with the same length, band and position settings. Lay the tape along the cable and wrap it round: the band shows on the outside. A label grows longer when its text doesn't fit once.</p>
       <p>Before connecting: plug the printer into the Mac with the USB cable, switch it on, and check that the green light is on: Chrome can't see the printer without it. Then click "Connect printer" and pick the PT-P710BT. Chrome remembers it next time.</p>
       <p>Before printing, Copperbay asks the printer which tape is loaded and won't print a job made for a different width.</p>
       <p>Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</p>
@@ -449,7 +462,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       <li><b>Undo.</b> Ctrl+Z undoes, Ctrl+Shift+Z redoes (Cmd on a Mac).</li>
       <li><b>Backup.</b> "Export Setup" saves this bay as a file. "Import Setup" loads one back and replaces the bay you're on.</li>
       <li><b>Print.</b> "Export PDF" makes a point-out sheet of every bay, one page per tab.</li>
-      <li><b>Label printing.</b> "Labels" opens the printer panel below the notes. It prints this bay's jack labels as strips to stick above and below the rows, straight from Chrome over USB. Pick channels per row; give a long label a short version there. "Cable labels" prints a wrap-round label for each labelled jack, two per cable. Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</li>
+      <li><b>Label printing.</b> "Labels" opens the printer panel below the notes. It prints this bay's jack labels as strips to stick above and below the rows, straight from Chrome over USB. Pick channels per row; give a long label a short version there. "Cable labels" prints a wrap-round label for each labelled jack, two per cable; "Cable labels, free text" does the same for any list you type. Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</li>
       <li><b>Reset.</b> "Reset Bay" clears only the bay you're on (click twice to confirm). Other tabs are untouched.</li>
     </ul>
   </footer>
@@ -1887,9 +1900,9 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     return code + '\u00b7' + pad2(ch) + (row === 'bottom' ? 'B' : 'T') + ' ' + String(label || '').replace(/\s+/g, ' ').trim();
   }
   // One wrap-round label on 24 mm tape: text in a bandMm band across the
-  // middle, repeated along lengthMm with CABLE_GAP_MM between copies. Grows
+  // middle (or flush with the top or bottom edge of the print area), repeated along lengthMm with CABLE_GAP_MM between copies. Grows
   // when the text doesn't fit once between CABLE_PAD_MM ends.
-  function renderCable(text, lengthMm, bandMm, scale){
+  function renderCable(text, lengthMm, bandMm, scale, pos){
     var h = tapePins(CABLE_TAPE).print;
     var band = Math.max(MIN_TEXT_PX, Math.min(h, Math.round(mmToDots(bandMm))));
     var probe = newCanvas(1, 1).getContext('2d');
@@ -1902,7 +1915,13 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     var n = Math.max(1, Math.floor((w - 2*pad + gap) / (ink + gap)));
     var c = newCanvas(w, h), x = c.getContext('2d');
     setFont(x, fit.px, 'left', 'alphabetic');
-    var x0 = Math.round((w - (n*ink + (n-1)*gap)) / 2), base = Math.round((h - band) / 2) + fit.base;
+    var x0 = Math.round((w - (n*ink + (n-1)*gap)) / 2);
+    // Top: capitals start at the print area's top edge. Bottom: descenders
+    // end at its bottom edge. Centred: the band's own centring (cap height).
+    var hg = probe.measureText('Hg');
+    var base = pos === 'top' ? Math.ceil(probe.measureText('H').actualBoundingBoxAscent)
+      : pos === 'bottom' ? h - Math.ceil(hg.actualBoundingBoxDescent)
+      : Math.round((h - band) / 2) + fit.base;
     for(var i=0;i<n;i++) x.fillText(text, x0 + i*(ink + gap) + m.actualBoundingBoxLeft, base);
     return { canvas:c, repeats:n, px:fit.px, band:band, grew: w > want };
   }
@@ -1956,14 +1975,15 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     return {
       test: $('labTest').value,
       // Cable labels are always 24 mm flexible tape, whatever the select says.
-      tapeMm: $('labTest').value === 'cables' ? CABLE_TAPE : parseFloat($('labTape').value),
+      tapeMm: /^(free)?cables$/.test($('labTest').value) ? CABLE_TAPE : parseFloat($('labTape').value),
       lengthMm: num('labLength', 5, 499, 100),
       pitchMm: num('labPitch', 5, 100, 18.04),
       channels: Math.round(num('labChannels', 1, 24, 4)),
-      copies: $('labTest').value === 'cables' ? 1 : Math.round(num('labCopies', 1, 10, 1)),
+      copies: /^(free)?cables$/.test($('labTest').value) ? 1 : Math.round(num('labCopies', 1, 10, 1)),
       cableLenMm: num('labCableLen', 20, 499, 40),
       cableBandMm: num('labCableBand', 2, 18, 5),
       cablePer: Math.round(num('labCablePer', 1, 10, 2)),
+      cablePos: $('labCablePos').value,
       marginDots: Math.round(num('labMargin', 0, 255, 14)),
       scale: num('labScale', 98, 102, 100) / 100,
       // Half cut isn't offered: the PT-P710BT ignored it in testing (Build 5).
@@ -2060,6 +2080,26 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   function bayCode(t){
     return t.cableCode || ('B' + ((bridge && bridge.index ? bridge.index() : 0) + 1));
   }
+  function cableFig(text, s, warnings, fix){
+    var cb = renderCable(text, s.cableLenMm, s.cableBandMm, s.scale, s.cablePos);
+    var mm = dotsToMm(cb.canvas.width);
+    if(mm > MAX_LABEL_MM) warnings.push(text + ' is ' + mm.toFixed(1) + ' mm long; the printer\u2019s maximum is ' + MAX_LABEL_MM + ' mm. ' + fix);
+    return { name:text + ' · ' + mm.toFixed(2) + ' mm' + (cb.grew ? ' (longer, to fit the text)' : '') + ' × ' + s.cablePer,
+      count:s.cablePer, lines:bitmapToLines(canvasBits(cb.canvas), cb.canvas.width, cb.canvas.height, CABLE_TAPE, s) };
+  }
+  // Free-text cable labels: one per non-blank line, not tied to a bay.
+  // Kept in this browser under its own key (the bays' key is untouched).
+  var FREE_KEY = 'copperbay-v1-cable-labels';
+  function buildFreeCables(s){
+    var figs = [], warnings = [];
+    $('labFreeText').value.split(/\n/).forEach(function(l){
+      var text = l.replace(/\s+/g, ' ').trim();
+      if(text) figs.push(cableFig(text, s, warnings, 'Shorten that line.'));
+    });
+    if(!figs.length) warnings.push('Type at least one label, one per line.');
+    return { figs:figs, warnings:warnings };
+  }
+
   function buildCables(s){
     var t = bay(), figs = [], warnings = [];
     if(!t) return { figs:figs, warnings:['Cable labels need the Copperbay app on this page.'] };
@@ -2068,12 +2108,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       pk[r[0]].forEach(function(ch){
         var label = oneLine(t.columns[ch-1][r[0]]).trim();
         if(!label) return;
-        var text = cableText(code, ch, r[0], label);
-        var cb = renderCable(text, s.cableLenMm, s.cableBandMm, s.scale);
-        var mm = dotsToMm(cb.canvas.width);
-        if(mm > MAX_LABEL_MM) warnings.push(text + ' is ' + mm.toFixed(1) + ' mm long; the printer\u2019s maximum is ' + MAX_LABEL_MM + ' mm. Shorten the jack label.');
-        figs.push({ name:text + ' · ' + mm.toFixed(2) + ' mm' + (cb.grew ? ' (longer, to fit the text)' : '') + ' × ' + s.cablePer,
-          count:s.cablePer, lines:bitmapToLines(canvasBits(cb.canvas), cb.canvas.width, cb.canvas.height, CABLE_TAPE, s) });
+        figs.push(cableFig(cableText(code, ch, r[0], label), s, warnings, 'Shorten the jack label.'));
       });
     });
     if(!figs.length) warnings.push('No labelled jacks among the picked channels.');
@@ -2082,8 +2117,8 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
 
   function buildJob(){
     var s = settings(), figs = [], ticks = null, warnings = [], extra = null;
-    if(s.test === 'cables'){
-      extra = buildCables(s);
+    if(s.test === 'cables' || s.test === 'freecables'){
+      extra = s.test === 'cables' ? buildCables(s) : buildFreeCables(s);
       warnings = extra.warnings;
       figs = extra.figs;
     } else if(s.test === 'strips'){
@@ -2145,9 +2180,10 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     setUi();
 
     var p = tapePins(j.s.tapeMm), info;
-    if(s.test === 'cables'){
+    if(s.test === 'cables' || s.test === 'freecables'){
       info = j.figs.length + ' cable' + (j.figs.length === 1 ? '' : 's') + ' × ' + j.s.cablePer + ' = ' + j.pages.length +
-        ' label(s) on 24 mm flexible tape, text in a ' + j.s.cableBandMm + ' mm band, plus ' + dotsToMm(j.s.marginDots).toFixed(2) +
+        ' label(s) on 24 mm flexible tape, text in a ' + j.s.cableBandMm + ' mm band (' +
+        ({ center:'centred', top:'at the top', bottom:'at the bottom' })[j.s.cablePos] + '), plus ' + dotsToMm(j.s.marginDots).toFixed(2) +
         ' mm feed at each end. Job: ' + j.bytes.length + ' bytes.';
     } else if(s.test === 'strips'){
       info = j.figs.length + ' strip' + (j.figs.length === 1 ? '' : 's') + ' at ' + j.strips.pitch + ' mm pitch' +
@@ -2205,6 +2241,10 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     }
     $(a[0]).addEventListener('input', function(){ var t = bay(); if(t){ apply(t); refresh(); } });
     $(a[0]).addEventListener('change', function(){ if(bridge) bridge.edit(apply); });
+  });
+  try{ $('labFreeText').value = localStorage.getItem(FREE_KEY) || ''; }catch(e){}
+  $('labFreeText').addEventListener('input', function(){
+    try{ localStorage.setItem(FREE_KEY, $('labFreeText').value); }catch(e){}
   });
   $('labCableCode').addEventListener('input', function(){
     var t = bay(); if(!t) return;
@@ -2360,7 +2400,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   $('labStatusBtn').addEventListener('click', function(){ run(requestStatus); });
   $('labPrint').addEventListener('click', function(){ run(doPrint); });
   $('labClearLog').addEventListener('click', function(){ logEl.textContent = ''; });
-  Array.prototype.forEach.call(lab.querySelectorAll('input, select'), function(el){
+  Array.prototype.forEach.call(lab.querySelectorAll('input, select, textarea'), function(el){
     el.addEventListener('input', refresh);
     el.addEventListener('change', refresh);
   });
