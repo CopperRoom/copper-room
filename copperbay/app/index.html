@@ -2458,7 +2458,7 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
 
   function setUi(){
     $('labDevice').textContent = dev
-      ? (dev.productName || 'Brother printer') + ' (USB 0x' + dev.vendorId.toString(16) + ':0x' + dev.productId.toString(16) + ')'
+      ? (dev.productName || 'Brother printer')
       : 'Not connected';
     $('labConnect').textContent = dev ? 'Disconnect' : 'Connect printer';
     $('labConnect').disabled = !usb || busy;
@@ -2490,8 +2490,7 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     }
     if(pick.alt.alternateSetting) await d.selectAlternateInterface(pick.ifc.interfaceNumber, pick.alt.alternateSetting);
     dev = d; epOut = pick.o.endpointNumber; epIn = pick.i.endpointNumber; pendingIn = null;
-    log('Connected: ' + (d.productName || '?') + ', interface ' + pick.ifc.interfaceNumber + ' (class ' + pick.alt.interfaceClass +
-      '), bulk OUT ' + epOut + ', bulk IN ' + epIn + '.');
+    log('Connected: ' + (d.productName || 'Brother printer') + '.');
     setUi();
   }
 
@@ -2528,7 +2527,8 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     var u = await readStatus(3000);
     if(!u){ log('No status reply within 3 s.'); return null; }
     var st = parseStatus(u);
-    log('Status: ' + (st ? st.widthMm + ' mm ' + st.mediaName + ', errors: ' + (st.errors.join(', ') || 'none') : 'unrecognised') + '  [' + hex(u) + ']');
+    // Raw bytes only when the reply isn't understood: then they're worth reporting.
+    log('Status: ' + (st ? st.widthMm + ' mm ' + st.mediaName + ', errors: ' + (st.errors.join(', ') || 'none') : 'unrecognised reply [' + hex(u) + ']'));
     showStatus(st);
     if(st && tapePins(st.widthMm) && $('labTape').value !== String(st.widthMm)){
       $('labTape').value = String(st.widthMm);
@@ -2552,14 +2552,14 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     var j = buildJob();
     if(j.blocked) throw new Error(j.warnings[0] || 'Nothing to print.');
     if(st.widthMm !== j.s.tapeMm) throw new Error('The loaded tape is ' + st.widthMm + ' mm, but this job is for ' + j.s.tapeMm + ' mm. Not printing.');
-    log('Sending ' + j.pages.length + ' label(s), ' + j.lineCount + ' lines in all, ' + j.bytes.length + ' bytes. Commands after the invalidate: ' + hex(j.bytes.subarray(100), 40));
+    log('Sending ' + j.pages.length + ' label' + (j.pages.length === 1 ? '' : 's') + '…');
     await writeBytes(j.bytes);
     var done = 0, deadline = Date.now() + 30000 + 15000*j.pages.length;
     while(dev && done < j.pages.length && Date.now() < deadline){
       var u = await readStatus(deadline - Date.now());
       if(!u) break;
       var s = parseStatus(u);
-      log('Printer: ' + (s ? s.statusName + (s.errors.length ? ' (' + s.errors.join(', ') + ')' : '') : 'unrecognised') + '  [' + hex(u) + ']');
+      log('Printer: ' + (s ? s.statusName + (s.errors.length ? ' (' + s.errors.join(', ') + ')' : '') : 'unrecognised reply [' + hex(u) + ']'));
       if(s && s.statusType === 1) done++;
       if(s && s.statusType === 2) break;
     }
