@@ -329,6 +329,8 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
 .lab-short:focus{ outline:none; border-color:var(--text); }
 .lab-ctab td.off .lab-short{ opacity:.45; }
 .lab-code{ width:70px; }
+.lab-codepair{ display:flex; align-items:center; gap:6px; }
+.lab-code:disabled{ opacity:.4; }
 .lab-free{ width:min(420px, 100%); background:transparent; border:1px solid var(--line); border-radius:2px; color:var(--text); font:inherit; font-size:12px; padding:6px 8px; resize:vertical; }
 .lab-free::placeholder{ color:var(--muted); }
 .lab-free:hover{ border-color:var(--line-hover); }
@@ -427,17 +429,17 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
         </select>
         <div class="lab-modes" role="radiogroup" aria-label="What to print">
           <button type="button" class="lab-mode" data-pick="strips" role="radio" aria-checked="true"><b>Patchbay strips</b><span>This bay's jack labels, on 6 mm tape</span></button>
-          <button type="button" class="lab-mode" data-pick="cables" role="radio" aria-checked="false"><b>Cable labels</b><span>One per labelled jack, on 24 mm flexible tape</span></button>
+          <button type="button" class="lab-mode" data-pick="cables" role="radio" aria-checked="false"><b>Cable labels</b><span>One per labelled jack, best on 24 mm flexible tape</span></button>
           <button type="button" class="lab-mode" data-pick="free" role="radio" aria-checked="false"><b>Free text</b><span>Anything you type, on any tape</span></button>
         </div>
         <p class="lab-testnote" data-for="cal pitch" hidden>Test print: <b id="labTestName"></b> <button type="button" class="btn small" id="labTestBack">Back to labels</button></p>
         <div class="lab-row">
           <span class="lab-hd">Tape</span>
-          <span data-for="cables" hidden><b>24 mm flexible (TZe-FX251)</b></span>
-          <label data-for="strips cal pitch free" aria-label="Tape width"><select id="labTape">
+          <label aria-label="Tape width"><select id="labTape">
             <option value="3.5">3.5 mm</option><option value="6" selected>6 mm</option><option value="9">9 mm</option>
             <option value="12">12 mm</option><option value="18">18 mm</option><option value="24">24 mm</option>
           </select></label>
+          <span class="lab-mut" data-for="cables" hidden>Recommended: 24 mm flexible tape (TZe-FX251), which wraps round the cable.</span>
           <label data-for="cal" hidden>Length (mm) <input type="number" class="numinput" id="labLength" min="5" max="499" step="1" value="100"></label>
           <label data-for="pitch" hidden>Pitch (mm) <input type="number" class="numinput" id="labPitch" min="5" max="100" step="0.01" value="18.04"></label>
           <label data-for="pitch" hidden>Channels <input type="number" class="numinput" id="labChannels" min="1" max="24" step="1" value="4"></label>
@@ -460,14 +462,17 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
         </div>
         <div class="lab-row" data-for="cables" hidden>
           <span class="lab-hd">Cables</span>
-          <label data-for="cables" title="Starts every cable label, e.g. B2 in B2·05T. Default: B + the bay's position in the tabs.">Bay code <input type="text" class="lab-pick lab-code" id="labCableCode" spellcheck="false" maxlength="8"></label>
+          <span class="lab-codepair">
+            <label title="Untick to leave the bay code off: 05T DBX 566 L instead of B2·05T DBX 566 L."><input type="checkbox" id="labCableUseCode" checked> Bay code</label>
+            <input type="text" class="lab-pick lab-code" id="labCableCode" spellcheck="false" maxlength="8" aria-label="Bay code" title="Starts every cable label, e.g. B2 in B2·05T. Default: B + the bay's position in the tabs.">
+          </span>
           <label title="Along the cable. A label grows when its text doesn't fit once.">Length (mm) <input type="number" class="numinput" id="labCableLen" min="20" max="499" step="1" value="40"></label>
           <label title="Height of the text band across the middle of the tape.">Text band (mm) <input type="number" class="numinput" id="labCableBand" min="2" max="18" step="0.5" value="5"></label>
           <label title="Where the text band sits across the tape's width, as it reads in the preview.">Text position <select id="labCablePos">
             <option value="center" selected>Centred</option><option value="top">Top</option><option value="bottom">Bottom</option>
           </select></label>
           <label title="One for each end of the cable.">Labels per cable <input type="number" class="numinput" id="labCablePer" min="1" max="10" step="1" value="2"></label>
-          <span class="lab-mut" data-for="cables">Bay code is saved with this bay.</span>
+          <span class="lab-mut" data-for="cables">The bay code and whether to print it are saved with this bay.</span>
         </div>
         <div class="lab-row" data-for="strips">
           <span class="lab-hd">Bay</span>
@@ -616,6 +621,8 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     if('cableCode' in t){
       if(typeof t.cableCode === 'string' && t.cableCode.trim()) t.cableCode = t.cableCode.trim().slice(0, 8); else delete t.cableCode;
     }
+    // Cable labels without the bay code: stored only when on.
+    if('cableNoCode' in t && t.cableNoCode !== true) delete t.cableNoCode;
     if(typeof t.topRowLabel !== 'string' || !t.topRowLabel) t.topRowLabel = 'SEND / OUT';
     if(typeof t.bottomRowLabel !== 'string' || !t.bottomRowLabel) t.bottomRowLabel = 'RETURN / IN';
     // Notes used to be one free-text field per tab; now they're a list of
@@ -1994,8 +2001,9 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
   var CABLE_TAPE = 24, CABLE_PAD_MM = 2, CABLE_GAP_MM = 6;
   function pad2(n){ return (n < 10 ? '0' : '') + n; }
   // "B2·05T DBX 566 L": bay code, channel, T/B row, jack label on one line.
+  // No code (left out for this bay): "05T DBX 566 L".
   function cableText(code, ch, row, label){
-    return code + '\u00b7' + pad2(ch) + (row === 'bottom' ? 'B' : 'T') + ' ' + String(label || '').replace(/\s+/g, ' ').trim();
+    return (code ? code + '\u00b7' : '') + pad2(ch) + (row === 'bottom' ? 'B' : 'T') + ' ' + String(label || '').replace(/\s+/g, ' ').trim();
   }
   // Any label on any tape. lines: one or more lines stacked on the label.
   // o: { lengthMm (ignored when fit), fit (length follows the text),
@@ -2040,9 +2048,10 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     return { canvas:c, repeats:n, px:fit.px, band:band, grew: !o.fit && w > want };
   }
 
-  // One wrap-round cable label on 24 mm tape: a bandMm band, repeated along lengthMm.
-  function renderCable(text, lengthMm, bandMm, scale, pos){
-    return renderText(CABLE_TAPE, [text], { lengthMm:lengthMm, bandMm:bandMm, pos:pos, repeat:true, scale:scale });
+  // One wrap-round cable label: a bandMm band, repeated along lengthMm.
+  // tapeMm defaults to CABLE_TAPE (24 mm flexible, the recommended tape).
+  function renderCable(text, lengthMm, bandMm, scale, pos, tapeMm){
+    return renderText(tapeMm || CABLE_TAPE, [text], { lengthMm:lengthMm, bandMm:bandMm, pos:pos, repeat:true, scale:scale });
   }
 
   // Draws one label back from its raster lines onto a tape-coloured strip,
@@ -2093,8 +2102,7 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
   function settings(){
     return {
       test: $('labTest').value,
-      // Cable labels are always 24 mm flexible tape, whatever the select says.
-      tapeMm: $('labTest').value === 'cables' ? CABLE_TAPE : parseFloat($('labTape').value),
+      tapeMm: parseFloat($('labTape').value),
       lengthMm: num('labLength', 5, 499, 100),
       pitchMm: num('labPitch', 5, 100, 18.04),
       channels: Math.round(num('labChannels', 1, 24, 4)),
@@ -2200,14 +2208,15 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
   }
 
   function bayCode(t){
+    if(t.cableNoCode) return '';
     return t.cableCode || ('B' + ((bridge && bridge.index ? bridge.index() : 0) + 1));
   }
   function cableFig(text, s, warnings, fix){
-    var cb = renderCable(text, s.cableLenMm, s.cableBandMm, s.scale, s.cablePos);
+    var cb = renderCable(text, s.cableLenMm, s.cableBandMm, s.scale, s.cablePos, s.tapeMm);
     var mm = dotsToMm(cb.canvas.width);
     if(mm > MAX_LABEL_MM) warnings.push(text + ' is ' + mm.toFixed(1) + ' mm long; the printer\u2019s maximum is ' + MAX_LABEL_MM + ' mm. ' + fix);
     return { name:text + ' · ' + mm.toFixed(2) + ' mm' + (cb.grew ? ' (longer, to fit the text)' : '') + ' × ' + s.cablePer,
-      count:s.cablePer, lines:bitmapToLines(canvasBits(cb.canvas), cb.canvas.width, cb.canvas.height, CABLE_TAPE, s) };
+      count:s.cablePer, lines:bitmapToLines(canvasBits(cb.canvas), cb.canvas.width, cb.canvas.height, s.tapeMm, s) };
   }
   // Free text labels: one per non-blank line, any tape, not tied to a bay.
   // Kept in this browser under its own key (the bays' key is untouched; the
@@ -2310,6 +2319,8 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     if(s.test === 'cables' && bay()){
       syncBay(bay(), {});
       if($('labCableCode') !== document.activeElement) $('labCableCode').value = bay().cableCode || '';
+      $('labCableUseCode').checked = !bay().cableNoCode;
+      $('labCableCode').disabled = !!bay().cableNoCode;
       $('labCableCode').placeholder = 'B' + ((bridge.index ? bridge.index() : 0) + 1);
     }
     drawPreviews(j);
@@ -2328,9 +2339,10 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
         dotsToMm(j.s.marginDots).toFixed(2) + ' mm feed at each end. Job: ' + j.bytes.length + ' bytes.';
     } else if(s.test === 'cables'){
       info = j.figs.length + ' cable' + (j.figs.length === 1 ? '' : 's') + ' × ' + j.s.cablePer + ' = ' + j.pages.length +
-        ' label(s) on 24 mm flexible tape, text in a ' + j.s.cableBandMm + ' mm band (' +
+        ' label(s) on ' + j.s.tapeMm + ' mm tape, text in a ' + Math.min(j.s.cableBandMm, +dotsToMm(p.print).toFixed(1)) + ' mm band (' +
         ({ center:'centred', top:'at the top', bottom:'at the bottom' })[j.s.cablePos] + '), plus ' + dotsToMm(j.s.marginDots).toFixed(2) +
-        ' mm feed at each end. Job: ' + j.bytes.length + ' bytes.';
+        ' mm feed at each end. Job: ' + j.bytes.length + ' bytes.' +
+        (j.s.tapeMm !== CABLE_TAPE ? ' Cable labels are made for 24 mm flexible tape (TZe-FX251), which wraps round the cable.' : '');
     } else if(s.test === 'strips'){
       info = j.figs.length + ' strip' + (j.figs.length === 1 ? '' : 's') + ' at ' + j.strips.pitch + ' mm pitch' +
         (j.strips.offset ? ', ' + j.strips.offset + ' mm start offset' : '') + ', plus ' + dotsToMm(j.s.marginDots).toFixed(2) +
@@ -2435,6 +2447,12 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     refresh();
   });
   $('labCableCode').addEventListener('change', function(){ if(bridge) bridge.edit(function(){}); });
+  // On input, not change: the panel's general input listener redraws from the bay right after.
+  $('labCableUseCode').addEventListener('input', function(){
+    var on = $('labCableUseCode').checked;
+    if(bridge) bridge.edit(function(t){ if(on) delete t.cableNoCode; else t.cableNoCode = true; });
+    refresh();
+  });
   if(bridge) bridge.onChange(function(){ if(!lab.hidden) refresh(); });
 
   var logEl = $('labLog');
@@ -2444,7 +2462,9 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     logEl.scrollTop = logEl.scrollHeight;
     $('labLast').textContent = msg.length > 160 ? msg.slice(0, 157) + '…' : msg;
   }
+  var loadedTapeMm = null;   // width the printer last reported, null when unknown
   function showStatus(st){
+    loadedTapeMm = st && tapePins(st.widthMm) ? st.widthMm : null;
     $('labStTape').textContent = st ? st.widthMm + ' mm' : '—';
     $('labStMedia').textContent = st ? st.mediaName : '—';
     $('labStErrors').textContent = st ? (st.errors.length ? st.errors.join(', ') : 'none') : '—';
@@ -2586,7 +2606,11 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
   $('labClearLog').addEventListener('click', function(){ logEl.textContent = ''; $('labLast').textContent = ''; });
   // Print mode: three label buttons in step 2, two test prints in Printer settings.
   var lastLabelMode = 'strips';
+  // Switching between strips and cable labels picks that mode's recommended tape
+  // (6 mm, 24 mm) unless the printer has reported what's loaded: then that stays.
+  var RECOMMENDED_TAPE = { strips:'6', cables:String(CABLE_TAPE) };
   function setMode(v){
+    if(v !== $('labTest').value && RECOMMENDED_TAPE[v] && loadedTapeMm == null) $('labTape').value = RECOMMENDED_TAPE[v];
     $('labTest').value = v;
     if(!/^(cal|pitch)$/.test(v)) lastLabelMode = v;
     syncModeButtons();
