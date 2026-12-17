@@ -236,20 +236,44 @@ h1:focus-visible{ outline:1px solid var(--focus); outline-offset:4px; }
 .pbnotesempty{ color:var(--muted); font-size:12.5px; margin:0; }
 
 footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); padding-top:16px; margin-top:26px; }
-.howto-hd{ font-size:10px; font-weight:400; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted); margin:0 0 10px; }
+/* Collapsible sections (How to use, Labels extras): a hairline caret, closed by default. */
+details > summary{ cursor:pointer; list-style:none; user-select:none; }
+details > summary::-webkit-details-marker{ display:none; }
+details > summary::before{ content:'▸'; display:inline-block; width:14px; color:var(--mut2); transition:transform .12s; }
+details[open] > summary::before{ transform:rotate(90deg); }
+details > summary:hover, details > summary:hover::before{ color:var(--text); }
+.howto-hd{ font-size:10px; font-weight:400; letter-spacing:2.5px; text-transform:uppercase; color:var(--mut2); margin:0; padding:4px 0; }
+.howto-box[open] .howto-hd{ margin-bottom:10px; }
 .howto{ list-style:none; margin:0; padding:0; display:grid; row-gap:6px; max-width:90ch; }
 .howto li{ line-height:1.5; }
 .howto b{ color:var(--text); font-weight:400; margin-right:4px; }
+.howto li{ color:var(--mut2); }
 .copyright{ color:var(--muted); font-size:10.5px; letter-spacing:.04em; margin:12px 0 0; }
 
 /* ---- Labels test panel (Phase 0 printer spike; shown only at #labels) ---- */
 .lab{ margin-top:26px; }
-.lab-scope{ border:1px solid var(--line-2); border-radius:2px; padding:10px 12px; font-size:12.5px; color:var(--text); margin:0 0 10px; max-width:90ch; }
+.lab-scope{ font-size:11.5px; color:var(--muted); margin:-4px 0 12px; max-width:110ch; line-height:1.5; }
 .lab-nousb{ border:1px solid var(--line-hover); border-radius:2px; padding:10px 12px; font-size:12.5px; color:var(--text); background:var(--raised-2); margin:0 0 10px; max-width:90ch; }
-.lab-panel{ background:var(--panel); border:1px solid var(--line); border-radius:2px; padding:12px; display:grid; row-gap:12px; }
+.lab-panel{ display:grid; row-gap:10px; }
+/* Three numbered steps, each its own card, so the eye finds "where am I" first. */
+.lab-step{ background:var(--panel); border:1px solid var(--line); border-radius:2px; padding:14px 16px 16px; display:grid; row-gap:12px; }
+.lab-step-hd{ margin:0; font-size:13px; font-weight:400; color:var(--text); display:flex; align-items:center; gap:10px; }
+.lab-step-n{ width:20px; height:20px; border:1px solid var(--line-hover); border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:11px; color:var(--mut2); }
+.lab-device{ color:var(--mut2); }
+.lab-status{ color:var(--muted); }
+.lab-go{ border-top:1px solid var(--line); padding-top:12px; }
+.lab-last{ color:var(--mut2); font-size:11.5px; }
+.lab-last:empty::before{ content:attr(data-hint); color:var(--muted); }
+.btn.primary{ background:var(--text); color:var(--bg); border-color:var(--text); padding:0 22px; }
+.btn.primary:hover{ background:#fff; border-color:#fff; }
+.btn.primary:disabled{ background:transparent; color:var(--text); border-color:var(--line); }
+.lab-more > summary{ font-size:11.5px; color:var(--mut2); padding:2px 0; }
+.lab-more[open] > summary{ margin-bottom:10px; }
+.lab-more .lab-row{ margin:0 0 8px; }
 .lab-row{ display:flex; align-items:center; gap:8px 14px; flex-wrap:wrap; font-size:11.5px; color:var(--mut2); }
 .lab-row label{ display:flex; align-items:center; gap:6px; }
 .lab-row b{ color:var(--text); font-weight:400; }
+.lab-row label{ color:var(--text); }
 .lab-row .numinput{ width:62px; }
 .lab-row input[type=checkbox]{ accent-color:var(--accent); margin:0; }
 .lab select{
@@ -257,7 +281,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   font-family:inherit; font-weight:400; font-size:11.5px; padding:0 6px;
 }
 .lab select:hover{ border-color:var(--line-hover); }
-.lab-hd{ font-size:10px; font-weight:400; letter-spacing:2.5px; text-transform:uppercase; color:var(--muted); min-width:72px; }
+.lab-hd{ font-size:10px; font-weight:400; letter-spacing:2px; text-transform:uppercase; color:var(--mut2); min-width:72px; }
 .lab-mut{ color:var(--muted); font-size:11.5px; margin:0; }
 .lab-preview{ overflow-x:auto; padding:4px 0; }
 .lab-preview canvas{ display:block; image-rendering:pixelated; }
@@ -267,7 +291,8 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   margin:0; white-space:pre-wrap; word-break:break-all;
 }
 .lab-log:empty{ display:none; }
-.lab-help{ color:var(--mut2); font-size:12.5px; margin:10px 0 0; max-width:90ch; display:grid; row-gap:6px; }
+.lab-help{ color:var(--mut2); font-size:12.5px; margin:12px 0 0; max-width:90ch; line-height:1.5; }
+.lab-help p + p{ margin-top:8px; }
 .lab-help p{ margin:0; }
 .lab-pick{ width:130px; background:transparent; border:1px solid var(--line); border-radius:2px; color:var(--text); font:inherit; font-size:11.5px; padding:4px 6px; }
 .lab-pick:hover{ border-color:var(--line-hover); }
@@ -353,104 +378,120 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     <p class="lab-scope" id="labScope">Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</p>
     <p class="lab-nousb" id="labNoUsb" hidden>This browser can't talk to USB printers. Open Copperbay in Chrome or Edge to print labels. The preview below still works.</p>
     <div class="lab-panel">
-      <div class="lab-row">
-        <span class="lab-hd">Printer</span>
-        <button class="btn" id="labConnect">Connect printer</button>
-        <button class="btn" id="labStatusBtn" disabled>Read status</button>
-        <span id="labDevice">Not connected</span>
+
+      <div class="lab-step">
+        <h3 class="lab-step-hd"><span class="lab-step-n">1</span> Printer</h3>
+        <div class="lab-row">
+          <button class="btn" id="labConnect">Connect printer</button>
+          <button class="btn" id="labStatusBtn" disabled>Read status</button>
+          <span class="lab-device" id="labDevice">Not connected</span>
+        </div>
+        <div class="lab-row lab-status">
+          <span>Tape <b id="labStTape">—</b></span>
+          <span>Type <b id="labStMedia">—</b></span>
+          <span>Errors <b id="labStErrors">—</b></span>
+          <span>Model <b id="labStModel">—</b></span>
+        </div>
       </div>
-      <div class="lab-row">
-        <span class="lab-hd">Status</span>
-        <span>Tape <b id="labStTape">—</b></span>
-        <span>Type <b id="labStMedia">—</b></span>
-        <span>Errors <b id="labStErrors">—</b></span>
-        <span>Model <b id="labStModel">—</b></span>
+
+      <div class="lab-step">
+        <h3 class="lab-step-hd"><span class="lab-step-n">2</span> What to print</h3>
+        <div class="lab-row">
+          <span class="lab-hd">Print</span>
+          <select id="labTest">
+            <option value="strips" selected>Patchbay strips (from this bay's jack labels)</option>
+            <option value="cables">Cable labels (24 mm flexible tape)</option>
+            <option value="free">Free text labels (any tape)</option>
+            <option value="cal">Calibration strip (mm ruler + printable-area box)</option>
+            <option value="pitch">Pitch check (channels with cut ticks)</option>
+          </select>
+          <span data-for="cables" hidden>Tape <b>24 mm flexible (TZe-FX251)</b></span>
+          <label data-for="strips cal pitch free">Tape <select id="labTape">
+            <option value="3.5">3.5 mm</option><option value="6" selected>6 mm</option><option value="9">9 mm</option>
+            <option value="12">12 mm</option><option value="18">18 mm</option><option value="24">24 mm</option>
+          </select></label>
+          <label data-for="cal" hidden>Length (mm) <input type="number" class="numinput" id="labLength" min="5" max="499" step="1" value="100"></label>
+          <label data-for="pitch" hidden>Pitch (mm) <input type="number" class="numinput" id="labPitch" min="5" max="100" step="0.01" value="18.04"></label>
+          <label data-for="pitch" hidden>Channels <input type="number" class="numinput" id="labChannels" min="1" max="24" step="1" value="4"></label>
+        </div>
+        <div class="lab-row" data-for="free" hidden>
+          <span class="lab-hd">Labels</span>
+          <textarea class="lab-free" id="labFreeText" rows="5" spellcheck="false" placeholder="One label per line, for example:&#10;KICK MIC&#10;DBX 566 | SERIAL 0412"></textarea>
+          <span class="lab-mut">One label per line; a | stacks lines on the same label. Blank lines are skipped. Saved in this browser, not with a bay.</span>
+        </div>
+        <div class="lab-row" data-for="free" hidden>
+          <span class="lab-hd">Layout</span>
+          <label title="On: each label is as long as its text. Off: every label is the length below."><input type="checkbox" id="labFreeFit" checked> Fit length to text</label>
+          <label title="Used when Fit length to text is off. A label grows when its text doesn't fit once.">Length (mm) <input type="number" class="numinput" id="labFreeLen" min="20" max="499" step="1" value="40"></label>
+          <label title="Off: the text appears once, centred along the label."><input type="checkbox" id="labFreeRepeat" checked> Repeat along the length</label>
+          <label title="Height of the text (all its lines together). Empty: the whole printable height of the tape. 5 suits a wrap-round cable label on 24 mm tape.">Text height (mm) <input type="number" class="numinput" id="labFreeBand" min="0" max="18" step="0.5" placeholder="full"></label>
+          <label title="Where the text sits across the tape's width, as it reads in the preview.">Text position <select id="labFreePos">
+            <option value="center" selected>Centred</option><option value="top">Top</option><option value="bottom">Bottom</option>
+          </select></label>
+          <label>Labels per line <input type="number" class="numinput" id="labFreePer" min="1" max="10" step="1" value="1"></label>
+        </div>
+        <div class="lab-row" data-for="cables" hidden>
+          <span class="lab-hd">Cables</span>
+          <label data-for="cables" title="Starts every cable label, e.g. B2 in B2·05T. Default: B + the bay's position in the tabs.">Bay code <input type="text" class="lab-pick lab-code" id="labCableCode" spellcheck="false" maxlength="8"></label>
+          <label title="Along the cable. A label grows when its text doesn't fit once.">Length (mm) <input type="number" class="numinput" id="labCableLen" min="20" max="499" step="1" value="40"></label>
+          <label title="Height of the text band across the middle of the tape.">Text band (mm) <input type="number" class="numinput" id="labCableBand" min="2" max="18" step="0.5" value="5"></label>
+          <label title="Where the text band sits across the tape's width, as it reads in the preview.">Text position <select id="labCablePos">
+            <option value="center" selected>Centred</option><option value="top">Top</option><option value="bottom">Bottom</option>
+          </select></label>
+          <label title="One for each end of the cable.">Labels per cable <input type="number" class="numinput" id="labCablePer" min="1" max="10" step="1" value="2"></label>
+          <span class="lab-mut" data-for="cables">Bay code is saved with this bay.</span>
+        </div>
+        <div class="lab-row" data-for="strips">
+          <span class="lab-hd">Bay</span>
+          <label title="Centre to centre between neighbouring jacks. NYS-SPP-L1: 18.04 mm.">Pitch (mm) <input type="number" class="numinput" id="labBayPitch" min="5" max="100" step="0.01" value="18.04"></label>
+          <label title="Blank tape before the first channel's edge.">Start offset (mm) <input type="number" class="numinput" id="labBayOffset" min="0" max="50" step="0.1" value="0"></label>
+          <span class="lab-mut">Saved with this bay.</span>
+        </div>
+        <div class="lab-row" data-for="strips cables">
+          <span class="lab-hd">Channels</span>
+          <label>Top <input type="text" class="lab-pick" id="labPickTop" spellcheck="false" placeholder="e.g. 1-8, 12"></label>
+          <label>Bottom <input type="text" class="lab-pick" id="labPickBottom" spellcheck="false" placeholder="e.g. 1-8, 12"></label>
+          <span class="lab-mut" data-for="strips">Each run of neighbouring channels prints as one strip.</span>
+          <span class="lab-mut" data-for="cables" hidden>One cable per labelled jack; empty jacks are skipped.</span>
+        </div>
+        <div class="lab-ctab-wrap" data-for="strips cables"><table class="lab-ctab" id="labChans"></table></div>
       </div>
-      <div class="lab-row">
-        <span class="lab-hd">Print</span>
-        <select id="labTest">
-          <option value="strips" selected>Patchbay strips (from this bay's jack labels)</option>
-          <option value="cables">Cable labels (24 mm flexible tape)</option>
-          <option value="free">Free text labels (any tape)</option>
-          <option value="cal">Calibration strip (mm ruler + printable-area box)</option>
-          <option value="pitch">Pitch check (channels with cut ticks)</option>
-        </select>
-        <span data-for="cables" hidden>Tape <b>24 mm flexible (TZe-FX251)</b></span>
-        <label data-for="strips cal pitch free">Tape <select id="labTape">
-          <option value="3.5">3.5 mm</option><option value="6" selected>6 mm</option><option value="9">9 mm</option>
-          <option value="12">12 mm</option><option value="18">18 mm</option><option value="24">24 mm</option>
-        </select></label>
-        <label data-for="cal" hidden>Length (mm) <input type="number" class="numinput" id="labLength" min="5" max="499" step="1" value="100"></label>
-        <label data-for="pitch" hidden>Pitch (mm) <input type="number" class="numinput" id="labPitch" min="5" max="100" step="0.01" value="18.04"></label>
-        <label data-for="pitch" hidden>Channels <input type="number" class="numinput" id="labChannels" min="1" max="24" step="1" value="4"></label>
+
+      <div class="lab-step">
+        <h3 class="lab-step-hd"><span class="lab-step-n">3</span> Preview and print</h3>
+        <div class="lab-row">
+          <label>Zoom <select id="labZoom"><option value="1" selected>True size</option><option value="2">2×</option><option value="4">4×</option></select></label>
+          <span class="lab-mut">Left comes out of the printer first. Grey = outside the printable area.</span>
+        </div>
+        <div class="lab-preview" id="labPreviews"></div>
+        <ul class="lab-warn" id="labWarn"></ul>
+        <p class="lab-mut" id="labInfo"></p>
+        <div class="lab-row lab-go">
+          <button class="btn primary" id="labPrint" disabled>Print</button>
+          <label data-for="strips cal pitch">Copies <input type="number" class="numinput" id="labCopies" min="1" max="10" step="1" value="1"></label>
+          <span class="lab-last" id="labLast" aria-live="polite"></span>
+        </div>
+        <details class="lab-more">
+          <summary>Printer settings</summary>
+          <div class="lab-row">
+            <label title="Cut after every label"><input type="checkbox" id="labAutoCut" checked> Auto cut</label>
+            <label title="On: the last label stays in the printer until the next job, which saves tape. Off: feed and cut after the last label."><input type="checkbox" id="labChain"> Chain printing</label>
+            <label title="Blank feed at each end of a label, in dots (180 per inch). Brother's default is 14 dots = 2 mm.">Feed margin (dots) <input type="number" class="numinput" id="labMargin" min="0" max="255" step="1" value="14"></label>
+            <label title="Stretches everything along the tape. Above 100 if prints come out short: measured 99.75 mm for 100 mm means 100.25.">Length correction (%) <input type="number" class="numinput" id="labScale" min="98" max="102" step="0.01" value="100"></label>
+            <label><input type="checkbox" id="labCompress" checked> TIFF compression</label>
+            <label title="Swap which edge of the tape is the top of the text"><input type="checkbox" id="labFlip"> Flip vertical</label>
+            <label title="Send the label end-first"><input type="checkbox" id="labReverse"> Reverse direction</label>
+          </div>
+        </details>
+        <details class="lab-more" id="labLogBox">
+          <summary>Printer log</summary>
+          <pre class="lab-log" id="labLog"></pre>
+          <p class="lab-row"><button class="btn small" id="labClearLog">Clear log</button></p>
+        </details>
       </div>
-      <div class="lab-row" data-for="free" hidden>
-        <span class="lab-hd">Labels</span>
-        <textarea class="lab-free" id="labFreeText" rows="5" spellcheck="false" placeholder="One label per line, for example:&#10;KICK MIC&#10;DBX 566 | SERIAL 0412"></textarea>
-        <span class="lab-mut">One label per line; a | stacks lines on the same label. Blank lines are skipped. Saved in this browser, not with a bay.</span>
-      </div>
-      <div class="lab-row" data-for="free" hidden>
-        <span class="lab-hd">Layout</span>
-        <label title="On: each label is as long as its text. Off: every label is the length below."><input type="checkbox" id="labFreeFit" checked> Fit length to text</label>
-        <label title="Used when Fit length to text is off. A label grows when its text doesn't fit once.">Length (mm) <input type="number" class="numinput" id="labFreeLen" min="20" max="499" step="1" value="40"></label>
-        <label title="Off: the text appears once, centred along the label."><input type="checkbox" id="labFreeRepeat" checked> Repeat along the length</label>
-        <label title="Height of the text (all its lines together). Empty: the whole printable height of the tape. 5 suits a wrap-round cable label on 24 mm tape.">Text height (mm) <input type="number" class="numinput" id="labFreeBand" min="0" max="18" step="0.5" placeholder="full"></label>
-        <label title="Where the text sits across the tape's width, as it reads in the preview.">Text position <select id="labFreePos">
-          <option value="center" selected>Centred</option><option value="top">Top</option><option value="bottom">Bottom</option>
-        </select></label>
-        <label>Labels per line <input type="number" class="numinput" id="labFreePer" min="1" max="10" step="1" value="1"></label>
-      </div>
-      <div class="lab-row" data-for="cables" hidden>
-        <span class="lab-hd">Cables</span>
-        <label data-for="cables" title="Starts every cable label, e.g. B2 in B2·05T. Default: B + the bay's position in the tabs.">Bay code <input type="text" class="lab-pick lab-code" id="labCableCode" spellcheck="false" maxlength="8"></label>
-        <label title="Along the cable. A label grows when its text doesn't fit once.">Length (mm) <input type="number" class="numinput" id="labCableLen" min="20" max="499" step="1" value="40"></label>
-        <label title="Height of the text band across the middle of the tape.">Text band (mm) <input type="number" class="numinput" id="labCableBand" min="2" max="18" step="0.5" value="5"></label>
-        <label title="Where the text band sits across the tape's width, as it reads in the preview.">Text position <select id="labCablePos">
-          <option value="center" selected>Centred</option><option value="top">Top</option><option value="bottom">Bottom</option>
-        </select></label>
-        <label title="One for each end of the cable.">Labels per cable <input type="number" class="numinput" id="labCablePer" min="1" max="10" step="1" value="2"></label>
-        <span class="lab-mut" data-for="cables">Bay code is saved with this bay.</span>
-      </div>
-      <div class="lab-row" data-for="strips">
-        <span class="lab-hd">Bay</span>
-        <label title="Centre to centre between neighbouring jacks. NYS-SPP-L1: 18.04 mm.">Pitch (mm) <input type="number" class="numinput" id="labBayPitch" min="5" max="100" step="0.01" value="18.04"></label>
-        <label title="Blank tape before the first channel's edge.">Start offset (mm) <input type="number" class="numinput" id="labBayOffset" min="0" max="50" step="0.1" value="0"></label>
-        <span class="lab-mut">Saved with this bay.</span>
-      </div>
-      <div class="lab-row" data-for="strips cables">
-        <span class="lab-hd">Channels</span>
-        <label>Top <input type="text" class="lab-pick" id="labPickTop" spellcheck="false" placeholder="e.g. 1-8, 12"></label>
-        <label>Bottom <input type="text" class="lab-pick" id="labPickBottom" spellcheck="false" placeholder="e.g. 1-8, 12"></label>
-        <span class="lab-mut" data-for="strips">Each run of neighbouring channels prints as one strip.</span>
-        <span class="lab-mut" data-for="cables" hidden>One cable per labelled jack; empty jacks are skipped.</span>
-      </div>
-      <div class="lab-ctab-wrap" data-for="strips cables"><table class="lab-ctab" id="labChans"></table></div>
-      <div class="lab-row">
-        <span class="lab-hd">Options</span>
-        <label title="Cut after every label"><input type="checkbox" id="labAutoCut" checked> Auto cut</label>
-        <label title="On: the last label stays in the printer until the next job, which saves tape. Off: feed and cut after the last label."><input type="checkbox" id="labChain"> Chain printing</label>
-        <label data-for="strips cal pitch">Copies <input type="number" class="numinput" id="labCopies" min="1" max="10" step="1" value="1"></label>
-        <label title="Blank feed at each end of a label, in dots (180 per inch). Brother's default is 14 dots = 2 mm.">Feed margin (dots) <input type="number" class="numinput" id="labMargin" min="0" max="255" step="1" value="14"></label>
-        <label title="Stretches everything along the tape. Above 100 if prints come out short: measured 99.75 mm for 100 mm means 100.25.">Length correction (%) <input type="number" class="numinput" id="labScale" min="98" max="102" step="0.01" value="100"></label>
-        <label><input type="checkbox" id="labCompress" checked> TIFF compression</label>
-        <label title="Swap which edge of the tape is the top of the text"><input type="checkbox" id="labFlip"> Flip vertical</label>
-        <label title="Send the label end-first"><input type="checkbox" id="labReverse"> Reverse direction</label>
-      </div>
-      <div class="lab-row">
-        <span class="lab-hd">Preview</span>
-        <label>Zoom <select id="labZoom"><option value="1" selected>True size</option><option value="2">2×</option><option value="4">4×</option></select></label>
-        <span class="lab-mut">Drawn back from the raster data, in the order it's sent (left = first out of the printer, pin 1 at the top). Grey band = tape outside the printable area.</span>
-      </div>
-      <div class="lab-preview" id="labPreviews"></div>
-      <ul class="lab-warn" id="labWarn"></ul>
-      <p class="lab-mut" id="labInfo"></p>
-      <div class="lab-row">
-        <button class="btn" id="labPrint" disabled>Print</button>
-        <button class="btn" id="labClearLog">Clear log</button>
-      </div>
-      <pre class="lab-log" id="labLog"></pre>
     </div>
-    <div class="lab-help">
+    <details class="lab-help lab-more">
+      <summary>How label printing works</summary>
       <p>The panel talks to the printer straight from Chrome over USB: no driver and no P-touch Editor.</p>
       <p>Patchbay strips print this bay's jack labels on 6 mm tape (TZe-315 fits the NYS-SPP-L1's 6.5 mm writing zone), one strip above the top row and one below the bottom row, with a thin cut tick at every channel edge. Tick the channels to print, or type ranges like "1-8, 12". Each run of neighbouring channels comes out as its own strip. A strip shorter than 20 mm is padded with blank tape after the last tick: trim it there.</p>
       <p>Text shrinks to fit its channel, down to a minimum size, and can wrap onto two lines at a space. A label that still doesn't fit is listed in red and blocks printing: type a short version in the box under its channel. Short labels only change the strips, not the bay.</p>
@@ -459,11 +500,13 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       <p>Before connecting: plug the printer into the Mac with the USB cable, switch it on, and check that the green light is on: Chrome can't see the printer without it. Then click "Connect printer" and pick the PT-P710BT. Chrome remembers it next time.</p>
       <p>Before printing, Copperbay asks the printer which tape is loaded and won't print a job made for a different width.</p>
       <p>Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</p>
-    </div>
+      <p>The preview is drawn back from the raster data, in the order it's sent: left is the first out of the printer, pin 1 at the top. The grey band is tape outside the printable area.</p>
+    </details>
   </section>
 
   <footer>
-    <p class="howto-hd">How to use</p>
+    <details class="howto-box" id="howtoBox">
+    <summary class="howto-hd">How to use</summary>
     <ul class="howto">
       <li><b>Bays.</b> Each tab is one patchbay with its own columns, row labels and notes. Click a tab's name to rename it. "+ Bay" adds a new one, "Duplicate" copies this one.</li>
       <li><b>Labels.</b> Click any jack to type its label. Click the small "group" text above a column to name a group.</li>
@@ -477,6 +520,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
       <li><b>Label printing.</b> "Labels" opens the printer panel below the notes. It prints this bay's jack labels as strips to stick above and below the rows, straight from Chrome over USB. Pick channels per row; give a long label a short version there. "Cable labels" prints a wrap-round label for each labelled jack, two per cable; "Free text labels" prints any list you type, on any tape. Label printing is designed for the Neutrik NYS-SPP-L1 patchbay and the Brother PT-P710BT label printer, connected by USB, in Chrome. Other patchbays or printers aren't supported, and labels may not fit.</li>
       <li><b>Reset.</b> "Reset Bay" clears only the bay you're on (click twice to confirm). Other tabs are untouched.</li>
     </ul>
+    </details>
   </footer>
   <p class="copyright" id="copyright">Copperbay v1.2 — © <span id="copyrightYear"></span> Copper Room. All rights reserved.</p>
 
@@ -2320,6 +2364,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     var t = new Date(), pad = function(n){ return (n<10?'0':'') + n; };
     logEl.textContent += pad(t.getHours()) + ':' + pad(t.getMinutes()) + ':' + pad(t.getSeconds()) + '  ' + msg + '\n';
     logEl.scrollTop = logEl.scrollHeight;
+    $('labLast').textContent = msg.length > 160 ? msg.slice(0, 157) + '…' : msg;
   }
   function showStatus(st){
     $('labStTape').textContent = st ? st.widthMm + ' mm' : '—';
@@ -2341,6 +2386,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
     $('labConnect').disabled = !usb || busy;
     $('labStatusBtn').disabled = !dev || busy;
     $('labPrint').disabled = !dev || busy || blocked;
+    $('labLast').setAttribute('data-hint', !dev ? 'Connect the printer (step 1) to print.' : blocked ? 'Fix the labels listed above to print.' : '');
   }
 
   async function openDevice(d){
@@ -2459,7 +2505,7 @@ footer{ color:var(--mut2); font-size:12.5px; border-top:1px solid var(--line); p
   });
   $('labStatusBtn').addEventListener('click', function(){ run(requestStatus); });
   $('labPrint').addEventListener('click', function(){ run(doPrint); });
-  $('labClearLog').addEventListener('click', function(){ logEl.textContent = ''; });
+  $('labClearLog').addEventListener('click', function(){ logEl.textContent = ''; $('labLast').textContent = ''; });
   Array.prototype.forEach.call(lab.querySelectorAll('input, select, textarea'), function(el){
     el.addEventListener('input', refresh);
     el.addEventListener('change', refresh);
