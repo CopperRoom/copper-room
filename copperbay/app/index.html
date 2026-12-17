@@ -205,6 +205,9 @@ h1:focus-visible{ outline:1px solid var(--focus); outline-offset:4px; }
   font-size:10px; font-weight:400; letter-spacing:2.5px; text-transform:uppercase;
   color:var(--muted); margin:22px 0 10px;
 }
+summary.pbnoteslabel{ color:var(--mut2); margin-bottom:0; padding:4px 0; }
+.pbnotesbox[open] > summary.pbnoteslabel{ margin-bottom:10px; }
+.pbnotescount{ letter-spacing:.04em; color:var(--muted); margin-left:4px; }
 /* Multiple standalone note cards rather than one big free-text box: each
    card is its own thought (what still needs deciding, a wiring caveat, a
    TODO) so it can be added, retitled and removed independently. */
@@ -267,6 +270,22 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
 .btn.primary{ background:var(--text); color:var(--bg); border-color:var(--text); padding:0 22px; }
 .btn.primary:hover{ background:#fff; border-color:#fff; }
 .btn.primary:disabled{ background:transparent; color:var(--text); border-color:var(--line); }
+.lab-modes{ display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; max-width:900px; }
+.lab-mode{
+  font:inherit; text-align:left; cursor:pointer; background:transparent; color:var(--text);
+  border:1px solid var(--line); border-radius:2px; padding:10px 12px; display:grid; row-gap:3px;
+  transition:border-color .08s, background-color .08s;
+}
+.lab-mode b{ font-weight:400; font-size:13px; }
+.lab-mode span{ font-size:11.5px; color:var(--muted); }
+.lab-mode:hover{ border-color:var(--line-hover); }
+.lab-mode[aria-checked="true"]{ border-color:var(--text); background:var(--raised); }
+.lab-mode[aria-checked="true"] span{ color:var(--mut2); }
+.lab-mode:focus-visible{ outline:1px solid var(--focus); outline-offset:1px; }
+.lab-testnote{ margin:0; font-size:12px; color:var(--mut2); display:flex; align-items:center; gap:10px; }
+.lab-testnote b{ color:var(--text); font-weight:400; }
+.lab-testbtn[aria-pressed="true"]{ background:var(--raised); border-color:var(--text); }
+@media (max-width:640px){ .lab-modes{ grid-template-columns:1fr; } }
 .lab-more > summary{ font-size:11.5px; color:var(--mut2); padding:2px 0; }
 .lab-more[open] > summary{ margin-bottom:10px; }
 .lab-more .lab-row{ margin:0 0 8px; }
@@ -303,7 +322,7 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
 .lab-ctab tbody th{ text-align:left; letter-spacing:2px; text-transform:uppercase; white-space:nowrap; padding-right:10px; }
 .lab-ctab td{ padding:2px; vertical-align:top; }
 .lab-cell{ display:grid; gap:3px; justify-items:center; }
-.lab-cell input[type=checkbox]{ accent-color:var(--accent); margin:0; }
+.lab-cell input[type=checkbox]{ accent-color:var(--accent); margin:0; cursor:pointer; touch-action:none; }
 .lab-short{ width:62px; background:transparent; border:1px solid var(--line); border-radius:2px; color:var(--text); font:inherit; font-size:11px; padding:3px 4px; }
 .lab-short::placeholder{ color:var(--muted); }
 .lab-short:hover{ border-color:var(--line-hover); }
@@ -368,9 +387,11 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
     <div class="pbgrid" id="pbGrid"></div>
   </div>
 
-  <p class="pbnoteslabel">Notes</p>
-  <div class="pbnotesgrid" id="pbNotesGrid"></div>
-  <p class="pbnotesfoot"><button class="btn" id="addNoteBtn">+ Add Note</button></p>
+  <details class="pbnotesbox" id="notesBox" open>
+    <summary class="pbnoteslabel">Notes <span class="pbnotescount" id="notesCount"></span></summary>
+    <div class="pbnotesgrid" id="pbNotesGrid"></div>
+    <p class="pbnotesfoot"><button class="btn" id="addNoteBtn">+ Add Note</button></p>
+  </details>
 
   <!-- Labels panel (Phase 0 printer test). Opened by the toolbar's Labels button, which sets #labels. -->
   <section class="lab" id="labelLab" hidden>
@@ -396,17 +417,24 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
 
       <div class="lab-step">
         <h3 class="lab-step-hd"><span class="lab-step-n">2</span> What to print</h3>
+        <!-- The mode buttons and Test prints set #labTest, which stays the one place the mode is read from. -->
+        <select id="labTest" hidden>
+          <option value="strips" selected>Patchbay strips</option>
+          <option value="cables">Cable labels</option>
+          <option value="free">Free text</option>
+          <option value="cal">Calibration strip</option>
+          <option value="pitch">Pitch check</option>
+        </select>
+        <div class="lab-modes" role="radiogroup" aria-label="What to print">
+          <button type="button" class="lab-mode" data-pick="strips" role="radio" aria-checked="true"><b>Patchbay strips</b><span>This bay's jack labels, on 6 mm tape</span></button>
+          <button type="button" class="lab-mode" data-pick="cables" role="radio" aria-checked="false"><b>Cable labels</b><span>One per labelled jack, on 24 mm flexible tape</span></button>
+          <button type="button" class="lab-mode" data-pick="free" role="radio" aria-checked="false"><b>Free text</b><span>Anything you type, on any tape</span></button>
+        </div>
+        <p class="lab-testnote" data-for="cal pitch" hidden>Test print: <b id="labTestName"></b> <button type="button" class="btn small" id="labTestBack">Back to labels</button></p>
         <div class="lab-row">
-          <span class="lab-hd">Print</span>
-          <select id="labTest">
-            <option value="strips" selected>Patchbay strips (from this bay's jack labels)</option>
-            <option value="cables">Cable labels (24 mm flexible tape)</option>
-            <option value="free">Free text labels (any tape)</option>
-            <option value="cal">Calibration strip (mm ruler + printable-area box)</option>
-            <option value="pitch">Pitch check (channels with cut ticks)</option>
-          </select>
-          <span data-for="cables" hidden>Tape <b>24 mm flexible (TZe-FX251)</b></span>
-          <label data-for="strips cal pitch free">Tape <select id="labTape">
+          <span class="lab-hd">Tape</span>
+          <span data-for="cables" hidden><b>24 mm flexible (TZe-FX251)</b></span>
+          <label data-for="strips cal pitch free" aria-label="Tape width"><select id="labTape">
             <option value="3.5">3.5 mm</option><option value="6" selected>6 mm</option><option value="9">9 mm</option>
             <option value="12">12 mm</option><option value="18">18 mm</option><option value="24">24 mm</option>
           </select></label>
@@ -473,6 +501,12 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
         </div>
         <details class="lab-more">
           <summary>Printer settings</summary>
+          <div class="lab-row">
+            <span class="lab-hd">Test prints</span>
+            <button type="button" class="btn small lab-testbtn" data-test="cal" title="A mm ruler with 10 mm figures and a box on the printable area">Calibration strip</button>
+            <button type="button" class="btn small lab-testbtn" data-test="pitch" title="Channels at a pitch, with cut ticks and channel numbers">Pitch check</button>
+            <span class="lab-mut">For setting up the printer. Their settings show in step 2.</span>
+          </div>
           <div class="lab-row">
             <label title="Cut after every label"><input type="checkbox" id="labAutoCut" checked> Auto cut</label>
             <label title="On: the last label stays in the printer until the next job, which saves tape. Off: feed and cut after the last label."><input type="checkbox" id="labChain"> Chain printing</label>
@@ -1001,6 +1035,7 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
   function buildNotesDOM(){
     pbNotesGrid.innerHTML = '';
     var notes = state().notes || [];
+    document.getElementById('notesCount').textContent = notes.length ? '(' + notes.length + ')' : '';
     if(!notes.length){
       var empty = document.createElement('p');
       empty.className = 'pbnotesempty';
@@ -1042,6 +1077,13 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
       pbNotesGrid.appendChild(card);
     });
   }
+
+  // Notes open or closed is a view setting for this browser, kept apart from the bays' key.
+  var NOTES_OPEN_KEY = 'copperbay-v1-notes-open', notesBox = document.getElementById('notesBox');
+  try{ if(localStorage.getItem(NOTES_OPEN_KEY) === '0') notesBox.open = false; }catch(e){}
+  notesBox.addEventListener('toggle', function(){
+    try{ localStorage.setItem(NOTES_OPEN_KEY, notesBox.open ? '1' : '0'); }catch(e){}
+  });
 
   document.getElementById('addNoteBtn').addEventListener('click', function(){
     state().notes.push(makeNote());
@@ -2312,14 +2354,50 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
 
   // Channel table and bay settings. Short labels and picks redraw as you
   // type; a short label or bay setting is saved (one undo step) on change.
+  function setPick(t, row, ch, on){
+    var pk = picksFor(t), list = pk[row].filter(function(k){ return k !== ch; });
+    if(on) list.push(ch);
+    pk[row] = list.sort(function(a,b){ return a-b; });
+  }
+  // Drag across tick boxes to tick or untick a run: the first box sets the
+  // state (its opposite), every channel the pointer passes in that row follows,
+  // gaps filled so a fast drag doesn't skip any. A plain click still toggles one.
+  var drag = null, eatClick = false;
+  $('labChans').addEventListener('pointerdown', function(e){
+    var box = e.target, t = bay();
+    if(box.type !== 'checkbox' || e.button !== 0 || !t) return;
+    var td = box.closest('td[data-row]');
+    e.preventDefault();
+    eatClick = true;
+    drag = { on: !box.checked, row: td.getAttribute('data-row'), last: +td.getAttribute('data-ch') };
+    setPick(t, drag.row, drag.last, drag.on);
+    refresh();
+  });
+  document.addEventListener('pointermove', function(e){
+    if(!drag) return;
+    if(!(e.buttons & 1)){ drag = null; return; }
+    var el = document.elementFromPoint(e.clientX, e.clientY), td = el && el.closest && el.closest('#labChans td[data-row]'), t = bay();
+    if(!td || !t || td.getAttribute('data-row') !== drag.row) return;
+    var ch = +td.getAttribute('data-ch');
+    if(ch === drag.last) return;
+    var step = ch > drag.last ? 1 : -1;
+    for(var k = drag.last + step; ; k += step){ setPick(t, drag.row, k, drag.on); if(k === ch) break; }
+    drag.last = ch;
+    refresh();
+  });
+  function endDrag(){ drag = null; setTimeout(function(){ eatClick = false; }, 0); }
+  document.addEventListener('pointerup', endDrag);
+  document.addEventListener('pointercancel', endDrag);
+  // The click that ends a pointer press would toggle the box again: cancel it (the press already set it).
+  // Keyboard (Space) clicks have no press before them, so they toggle as usual.
+  $('labChans').addEventListener('click', function(e){ if(eatClick && e.target.type === 'checkbox') e.preventDefault(); });
+
   $('labChans').addEventListener('input', function(e){
     var td = e.target.closest('td[data-row]'), t = bay();
     if(!td || !t) return;
     var row = td.getAttribute('data-row'), ch = +td.getAttribute('data-ch');
     if(e.target.type === 'checkbox'){
-      var pk = picksFor(t), list = pk[row].filter(function(k){ return k !== ch; });
-      if(e.target.checked) list.push(ch);
-      pk[row] = list.sort(function(a,b){ return a-b; });
+      setPick(t, row, ch, e.target.checked);
     } else {
       var c = t.columns[ch-1], v = e.target.value;
       if(v.trim()) c[row + 'Short'] = v; else delete c[row + 'Short'];
@@ -2506,6 +2584,44 @@ details > summary:hover, details > summary:hover::before{ color:var(--text); }
   $('labStatusBtn').addEventListener('click', function(){ run(requestStatus); });
   $('labPrint').addEventListener('click', function(){ run(doPrint); });
   $('labClearLog').addEventListener('click', function(){ logEl.textContent = ''; $('labLast').textContent = ''; });
+  // Print mode: three label buttons in step 2, two test prints in Printer settings.
+  var lastLabelMode = 'strips';
+  function setMode(v){
+    $('labTest').value = v;
+    if(!/^(cal|pitch)$/.test(v)) lastLabelMode = v;
+    syncModeButtons();
+    refresh();
+  }
+  function syncModeButtons(){
+    var v = $('labTest').value;
+    Array.prototype.forEach.call(lab.querySelectorAll('.lab-mode'), function(b){
+      var on = b.getAttribute('data-pick') === v;
+      b.setAttribute('aria-checked', on ? 'true' : 'false'); b.tabIndex = on || (/^(cal|pitch)$/.test(v) && b.getAttribute('data-pick') === lastLabelMode) ? 0 : -1;
+    });
+    Array.prototype.forEach.call(lab.querySelectorAll('.lab-testbtn'), function(b){
+      b.setAttribute('aria-pressed', b.getAttribute('data-test') === v ? 'true' : 'false');
+    });
+    $('labTestName').textContent = v === 'cal' ? 'Calibration strip (mm ruler and printable-area box)' : v === 'pitch' ? 'Pitch check (channels with cut ticks)' : '';
+  }
+  lab.querySelector('.lab-modes').addEventListener('click', function(e){
+    var b = e.target.closest('.lab-mode'); if(b) setMode(b.getAttribute('data-pick'));
+  });
+  // Arrow keys move between the three, like any radio group.
+  lab.querySelector('.lab-modes').addEventListener('keydown', function(e){
+    var list = Array.prototype.slice.call(lab.querySelectorAll('.lab-mode')), i = list.indexOf(e.target);
+    if(i < 0) return;
+    var d = (e.key === 'ArrowRight' || e.key === 'ArrowDown') ? 1 : (e.key === 'ArrowLeft' || e.key === 'ArrowUp') ? -1 : 0;
+    if(!d) return;
+    e.preventDefault();
+    var next = list[(i + d + list.length) % list.length];
+    setMode(next.getAttribute('data-pick')); next.focus();
+  });
+  Array.prototype.forEach.call(lab.querySelectorAll('.lab-testbtn'), function(b){
+    b.addEventListener('click', function(){ setMode(b.getAttribute('data-test')); });
+  });
+  $('labTestBack').addEventListener('click', function(){ setMode(lastLabelMode); });
+  syncModeButtons();
+
   Array.prototype.forEach.call(lab.querySelectorAll('input, select, textarea'), function(el){
     el.addEventListener('input', refresh);
     el.addEventListener('change', refresh);
